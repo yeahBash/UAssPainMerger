@@ -1,32 +1,32 @@
-#include "UAssPainMergeModule.h"
+#include "UAssPainMergerModule.h"
 
 #include "Framework/Application/SlateApplication.h"
 #include "Framework/Docking/TabManager.h"
 #include "Modules/ModuleManager.h"
-#include "SUAssPainMergePanel.h"
-#include "SUAssPainMergeStatusBar.h"
+#include "SUAssPainMergerPanel.h"
+#include "SUAssPainMergerStatusBar.h"
 #include "Styling/AppStyle.h"
 #include "ToolMenus.h"
 #include "Widgets/Docking/SDockTab.h"
 #include "WorkspaceMenuStructure.h"
 #include "WorkspaceMenuStructureModule.h"
 
-DEFINE_LOG_CATEGORY(LogUAssPainMerge);
+DEFINE_LOG_CATEGORY(LogUAssPainMerger);
 
-#define LOCTEXT_NAMESPACE "UAssPainMerge"
+#define LOCTEXT_NAMESPACE "UAssPainMerger"
 
-void FUAssPainMergeModule::StartupModule()
+void FUAssPainMergerModule::StartupModule()
 {
 	if (IsRunningCommandlet() || !FSlateApplication::IsInitialized())
 	{
 		return;
 	}
-	FGlobalTabmanager::Get()->RegisterNomadTabSpawner(UAssPainMerge::GetTabName(), FOnSpawnTab::CreateLambda([](const FSpawnTabArgs&)
+	FGlobalTabmanager::Get()->RegisterNomadTabSpawner(UAssPainMerger::GetTabName(), FOnSpawnTab::CreateLambda([](const FSpawnTabArgs&)
 		{
 			return SNew(SDockTab)
 				.TabRole(ETabRole::NomadTab)
 				[
-					SNew(SUAssPainMergePanel)
+					SNew(SUAssPainMergerPanel)
 				];
 		}))
 		.SetDisplayName(LOCTEXT("MergeTabTitle", "Asset Merges"))
@@ -37,11 +37,11 @@ void FUAssPainMergeModule::StartupModule()
 
 	UToolMenus::RegisterStartupCallback(FSimpleMulticastDelegate::FDelegate::CreateLambda([this]()
 	{
-		SUAssPainMergeStatusBar::Register(this);
+		SUAssPainMergerStatusBar::Register(this);
 	}));
 }
 
-void FUAssPainMergeModule::ShutdownModule()
+void FUAssPainMergerModule::ShutdownModule()
 {
 	if (bTabRegistered && UObjectInitialized() && UToolMenus::TryGet())
 	{
@@ -50,11 +50,11 @@ void FUAssPainMergeModule::ShutdownModule()
 	}
 	if (bTabRegistered && FSlateApplication::IsInitialized())
 	{
-		FGlobalTabmanager::Get()->UnregisterNomadTabSpawner(UAssPainMerge::GetTabName());
+		FGlobalTabmanager::Get()->UnregisterNomadTabSpawner(UAssPainMerger::GetTabName());
 	}
 	bTabRegistered = false;
 }
 
 #undef LOCTEXT_NAMESPACE
 
-IMPLEMENT_MODULE(FUAssPainMergeModule, UAssPainMerge);
+IMPLEMENT_MODULE(FUAssPainMergerModule, UAssPainMerger);

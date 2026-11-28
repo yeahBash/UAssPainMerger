@@ -1,7 +1,7 @@
 // TortoiseGit merge tool for .uasset and .umap files. It doesn't merge the asset: it writes the
 // UAssReader merge text of base, ours and theirs to a temporary folder and opens
 // TortoiseGitMerge on them. The result goes to merged.txt in the asset's merge folder,
-// <Project>/Saved/UAssPainMerge/Merge/<package path>/, never over the asset; the .uasset in
+// <Project>/Saved/UAssPainMerger/Merge/<package path>/, never over the asset; the .uasset in
 // the working tree stays ours. The plugin compares merged.txt with the asset in the editor and
 // applies it.
 //
@@ -143,7 +143,7 @@ if (!Repository)
 }
 Shell.CurrentDirectory = Repository;
 
-var MergeFolder = Project + "\\Saved\\UAssPainMerge\\Merge" + PackagePath.replace(/\//g, "\\");
+var MergeFolder = Project + "\\Saved\\UAssPainMerger\\Merge" + PackagePath.replace(/\//g, "\\");
 var MergedText = MergeFolder + "\\merged.txt";
 if (Fso.FileExists(MergedText))
 {

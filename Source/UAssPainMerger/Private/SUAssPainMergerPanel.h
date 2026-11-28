@@ -1,21 +1,21 @@
 #pragma once
 
-#include "UAssPainMerge.h"
+#include "UAssPainMerger.h"
 #include "CoreMinimal.h"
 #include "Widgets/SCompoundWidget.h"
 #include "Widgets/Views/SListView.h"
 
-class UUAssPainMergeSubsystem;
+class UUAssPainMergerSubsystem;
 
 /**
  * The Asset Merges tab: the merge files the merge tool saved, and for the selected ones what to change in each asset to get the
  * merged values. Ticked rows are applied with Apply (one undo step, not saved) or Apply and Save. A merge file stays until it is
  * deleted with its delete button.
  */
-class SUAssPainMergePanel : public SCompoundWidget
+class SUAssPainMergerPanel : public SCompoundWidget
 {
 public:
-	SLATE_BEGIN_ARGS(SUAssPainMergePanel) {}
+	SLATE_BEGIN_ARGS(SUAssPainMergerPanel) {}
 	SLATE_END_ARGS()
 
 	struct FFileItem
@@ -26,15 +26,15 @@ public:
 	struct FRowItem
 	{
 		FString PackageName;
-		UAssPainMerge::FMergeRow Row;
-		/** UUAssPainMergeSubsystem::GetRowKey(Row). */
+		UAssPainMerger::FMergeRow Row;
+		/** UUAssPainMergerSubsystem::GetRowKey(Row). */
 		FString Key;
 	};
 
 	void Construct(const FArguments& InArgs);
-	virtual ~SUAssPainMergePanel() override;
+	virtual ~SUAssPainMergerPanel() override;
 
-	UUAssPainMergeSubsystem* GetSubsystem() const;
+	UUAssPainMergerSubsystem* GetSubsystem() const;
 
 	/** Whether the row can be ticked now: applicable, not applied yet, and its file can be applied. */
 	bool CanTick(const FRowItem& Item) const;
@@ -80,7 +80,7 @@ private:
 	/** Rows the user unticked, by package and row key; everything else that can be ticked is. */
 	TMap<FString, TSet<FString>> Unticked;
 
-	TWeakObjectPtr<UUAssPainMergeSubsystem> Subsystem;
+	TWeakObjectPtr<UUAssPainMergerSubsystem> Subsystem;
 	FDelegateHandle ChangedHandle;
 	bool bRefreshing = false;
 };

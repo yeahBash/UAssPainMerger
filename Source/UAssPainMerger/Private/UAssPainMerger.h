@@ -4,10 +4,10 @@
 
 /**
  * Merges of assets made outside the editor: the TortoiseGit merge tool (Tools/uasset-merge.js) saves the merged UAssReader
- * merge text of an asset to <Project>/Saved/UAssPainMerge/Merge/<package path>/merged.txt. This compares it with the
+ * merge text of an asset to <Project>/Saved/UAssPainMerger/Merge/<package path>/merged.txt. This compares it with the
  * reader's text of the saved asset, key by key, and lists what to change.
  */
-namespace UAssPainMerge
+namespace UAssPainMerger
 {
 	/** One "<path> = <value>" line. */
 	struct FMergeLine
@@ -88,7 +88,7 @@ namespace UAssPainMerge
 	 */
 	TArray<FMergeRow> DiffMergeText(const FMergeText& Current, const FMergeText& Merged);
 
-	/** <ProjectSavedDir>/UAssPainMerge/Merge */
+	/** <ProjectSavedDir>/UAssPainMerger/Merge */
 	FString GetMergeDir();
 
 	struct FMergeFileLocation

@@ -1,4 +1,4 @@
-# UAssPainMerge
+# UAssPainMerger
 
 An Unreal Engine editor plugin for merging `.uasset` and `.umap` files. Git can't merge two versions of a binary asset; with this
 plugin you merge their **merge text** (the values stored in the asset, one per line) in TortoiseGitMerge, and then apply the result
@@ -25,14 +25,14 @@ Graph logic (nodes and pins) can't be merged this way. Such rows are shown, but 
 1. Add the plugin to the project's `Plugins/` folder, for example as a git submodule:
 
    ```
-   git submodule add https://github.com/yeahBash/UAssPainMerge.git Plugins/UAssPainMerge
+   git submodule add https://github.com/yeahBash/UAssPainMerger.git Plugins/UAssPainMerger
    ```
 
 2. Enable it in the `.uproject` for the editor only:
 
    ```json
    "Plugins": [
-     { "Name": "UAssPainMerge", "Enabled": true, "TargetAllowList": [ "Editor" ] }
+     { "Name": "UAssPainMerger", "Enabled": true, "TargetAllowList": [ "Editor" ] }
    ]
    ```
 
@@ -41,7 +41,7 @@ Graph logic (nodes and pins) can't be merged this way. Such rows are shown, but 
 4. In **TortoiseGit > Settings > Diff Viewer > Merge Tool > Advanced**, add `.uasset` and `.umap` with:
 
    ```
-   wscript.exe "<absolute path to>\Plugins\UAssPainMerge\Tools\uasset-merge.js" %base %mine %theirs %merged %bname %yname %tname //E:javascript
+   wscript.exe "<absolute path to>\Plugins\UAssPainMerger\Tools\uasset-merge.js" %base %mine %theirs %merged %bname %yname %tname //E:javascript
    ```
 
 5. Add the pre-push hook (below).
@@ -53,7 +53,7 @@ When a merge leaves an asset conflicted, **Edit conflicts** on it in TortoiseGit
 1. The script writes the merge text of the three versions to a temporary folder and opens TortoiseGitMerge on them. It makes the
    texts with the `diff.unreal.textconv` command from git config, the same as `git diff`.
 2. Resolve the conflicts and save. The result goes to `merged.txt` in the asset's merge folder,
-   `<Project>/Saved/UAssPainMerge/Merge/<package path>/`, for example `Saved/UAssPainMerge/Merge/Game/Features/UI/WBP_HUD/`
+   `<Project>/Saved/UAssPainMerger/Merge/<package path>/`, for example `Saved/UAssPainMerger/Merge/Game/Features/UI/WBP_HUD/`
    for `/Game/Features/UI/WBP_HUD`. A plugin's assets go under the plugin's name. `merged.txt` is the only file kept there.
 3. When TortoiseGitMerge closes, the script deletes the temporary folder. The `.uasset` in the working tree stays as it is,
    which is ours.
@@ -76,7 +76,7 @@ in the same file. It must not read stdin, because Git LFS reads the pushed refs 
 
 ```sh
 #!/bin/sh
-sh "<path from the repository root to>/Plugins/UAssPainMerge/Tools/pre-push-merges.sh" </dev/null || exit 1
+sh "<path from the repository root to>/Plugins/UAssPainMerger/Tools/pre-push-merges.sh" </dev/null || exit 1
 command -v git-lfs >/dev/null 2>&1 || { echo >&2 "...the message Git LFS wrote..."; exit 2; }
 git lfs pre-push "$@"
 ```
@@ -143,17 +143,17 @@ Each row is logged as Applied, Unchanged or Failed with the reason. These rows f
 
 Make the failed rows by hand and save. When the merge says **Done**, delete it.
 
-Console commands do the same without the tab: `UAssPainMerge.Merges` checks the merges again and logs each one with its status
-and rows. `UAssPainMerge.ApplyMerge <package> [save]` applies every row of a Ready merge as Apply does, or with `save` as Apply
-and Save, e.g. `UAssPainMerge.ApplyMerge /Game/Features/UI/WBP_HUD save`. In a run with `-unattended` the editor doesn't save, and
+Console commands do the same without the tab: `UAssPainMerger.Merges` checks the merges again and logs each one with its status
+and rows. `UAssPainMerger.ApplyMerge <package> [save]` applies every row of a Ready merge as Apply does, or with `save` as Apply
+and Save, e.g. `UAssPainMerger.ApplyMerge /Game/Features/UI/WBP_HUD save`. In a run with `-unattended` the editor doesn't save, and
 the notification says so.
 
 ## Tests
 
-Automation tests are under `UAssPainMerge.*`:
+Automation tests are under `UAssPainMerger.*`:
 
 ```
-UnrealEditor-Cmd.exe <Project>.uproject -ExecCmds="Automation RunTests UAssPainMerge;Quit" -unattended -nullrhi -nosplash
+UnrealEditor-Cmd.exe <Project>.uproject -ExecCmds="Automation RunTests UAssPainMerger;Quit" -unattended -nullrhi -nosplash
 ```
 
 They cover reading merge text, the rows, the statuses and applying rows to Blueprints, Widget Blueprints and data assets; they

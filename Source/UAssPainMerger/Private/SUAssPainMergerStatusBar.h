@@ -7,10 +7,10 @@
  * The asset merges entry in the editor's status bar, in its source control section: how many merges are left to apply, or that they are
  * done and wait to be deleted. Hidden while there is no merge file. The tooltip lists them; clicking opens the Asset Merges tab.
  */
-class SUAssPainMergeStatusBar : public SCompoundWidget
+class SUAssPainMergerStatusBar : public SCompoundWidget
 {
 public:
-	SLATE_BEGIN_ARGS(SUAssPainMergeStatusBar) {}
+	SLATE_BEGIN_ARGS(SUAssPainMergerStatusBar) {}
 	SLATE_END_ARGS()
 
 	void Construct(const FArguments& InArgs);

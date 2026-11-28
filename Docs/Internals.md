@@ -1,4 +1,4 @@
-# UAssPainMerge internals
+# UAssPainMerger internals
 
 How the plugin works, for whoever changes it. The [README](../README.md) is the user's view.
 
@@ -20,19 +20,19 @@ Nothing is recorded on disk apart from `merged.txt`; the reader's output is a te
 ## 2. Files
 
 ```
-UAssPainMerge.uplugin                 one Editor module, UAssPainMerge
-Source/UAssPainMerge/
-  UAssPainMerge.Build.cs
+UAssPainMerger.uplugin                 one Editor module, UAssPainMerger
+Source/UAssPainMerger/
+  UAssPainMerger.Build.cs
   Private/
-    UAssPainMergeModule.h / .cpp      log category LogUAssPainMerge, the tab id, tab and status bar registration
-    UAssPainMerge.h / .cpp            merge text, rows, statuses, the reader, ApplyRows (below)
-    UAssPainMergeSubsystem.h / .cpp   the editor state: entries, Apply, undo, save, notifications, console commands
-    SUAssPainMergePanel.h / .cpp      the Asset Merges tab
-    SUAssPainMergeStatusBar.h / .cpp  the status bar entry
-    Tests/UAssPainMergeTests.cpp      automation tests
+    UAssPainMergerModule.h / .cpp      log category LogUAssPainMerger, the tab id, tab and status bar registration
+    UAssPainMerger.h / .cpp            merge text, rows, statuses, the reader, ApplyRows (below)
+    UAssPainMergerSubsystem.h / .cpp   the editor state: entries, Apply, undo, save, notifications, console commands
+    SUAssPainMergerPanel.h / .cpp      the Asset Merges tab
+    SUAssPainMergerStatusBar.h / .cpp  the status bar entry
+    Tests/UAssPainMergerTests.cpp      automation tests
 Tools/
-  uasset-merge.js                     TortoiseGit merge tool (wscript)
-  pre-push-merges.sh                  pre-push check
+  uasset-merge.js                      TortoiseGit merge tool (wscript)
+  pre-push-merges.sh                   pre-push check
 ```
 
 The module registers the tab and the status bar entry only in an editor with Slate (not in commandlets); the subsystem isn't
@@ -41,8 +41,8 @@ created in commandlets either.
 ## 3. The merge code and the editor
 
 
-`Private/UAssPainMerge.h` and `.cpp`, namespace `UAssPainMerge`. It works on the UAssReader merge text that
-`Tools/uasset-merge.js` saves as `<Project>/Saved/UAssPainMerge/Merge/<package path>/merged.txt` after a merge in TortoiseGitMerge.
+`Private/UAssPainMerger.h` and `.cpp`, namespace `UAssPainMerger`. It works on the UAssReader merge text that
+`Tools/uasset-merge.js` saves as `<Project>/Saved/UAssPainMerger/Merge/<package path>/merged.txt` after a merge in TortoiseGitMerge.
 
 - `FindMergeFiles(Dir)`: every `merged.txt` below `Dir`; the folder below `Dir` is the package (`Game/A/B` → `/Game/A/B`,
   `MyPlugin/X` → `/MyPlugin/X`). A `merged.txt` directly in `Dir` is ignored.
@@ -55,7 +55,7 @@ created in commandlets either.
   paths, `!notdecoded` values on either side, an object only on one side, a changed class (one row for the object, its lines
   skipped). `[!ignored]` is skipped.
 - `FindReader`: `git config --get uassreader.path` run in the project folder (the same setting as UAssReader's scripts, so the global git config works too); the file
-  must exist. `RunReader`: `<reader> -merge -s=<Saved/UAssPainMerge/Reader-<guid>.txt> -f <asset file>`, reads and deletes the
+  must exist. `RunReader`: `<reader> -merge -s=<Saved/UAssPainMerger/Reader-<guid>.txt> -f <asset file>`, reads and deletes the
   output. Both run synchronously on the calling thread.
 - `CheckMergeFile(Location, AssetFile, bAssetDirty, ReadAsset)`: the status. Checked in this order: unreadable `merged.txt` or
   parse errors (**Has errors**), conflict markers, `# Asset:` not matching the folder (**Has errors**), no asset file (**Asset not
@@ -111,7 +111,7 @@ created in commandlets either.
   `MarkModified` marks a Blueprint modified, any other asset's package dirty. `GetApplyOrder` is a Blueprint's number of
   Blueprint ancestors, `MAX_int32` for other assets (their class may be one of the Blueprints).
 
-`UUAssPainMergeSubsystem` (`Private/UAssPainMergeSubsystem.h/.cpp`, an editor subsystem, not created in commandlets)
+`UUAssPainMergerSubsystem` (`Private/UAssPainMergerSubsystem.h/.cpp`, an editor subsystem, not created in commandlets)
 holds the merge state in the editor:
 
 - `FEntry`: the checked `FMergeFile`, `Applied` (row key → id of the transaction that applied it), `Failures` (row key → the
@@ -119,7 +119,7 @@ holds the merge state in the editor:
   `Object + "\n" + Path`.
 - `Refresh(bNotify)` runs `FindMergeFiles` and `CheckMergeFiles(..., false)` and keeps `Applied`, `Failures` and
   `bChangedByApply` of the entries that are still there. The first `Refresh(true)` runs once the asset registry has loaded its
-  files (`OnFilesLoaded`, or the next tick if it already has); the tab's Refresh and `UAssPainMerge.Merges` call it too. With
+  files (`OnFilesLoaded`, or the next tick if it already has); the tab's Refresh and `UAssPainMerger.Merges` call it too. With
   `bNotify`, a notification
   "N merge(s) to apply" (Open, Later) is shown if any entry isn't Done; it replaces the previous one.
 - `GetStatus` turns Ready or Done into **UnsavedChanges** when the package is dirty and `bChangedByApply` is false: edits the rows
@@ -137,16 +137,16 @@ holds the merge state in the editor:
   the rows come from the saved file.
 - `DeleteMergeFile(Package)` deletes `merged.txt`, then the folders up to the merge root while they are empty (a package's folder
   can hold a nested package's merge), and drops the entry. Only the tab's delete button, after its question, calls it.
-- Console commands `UAssPainMerge.Merges` (refresh, log each entry with status and rows) and
-  `UAssPainMerge.ApplyMerge <package> [save]` (checks that package, then `Apply` with all its rows; logs "Applied N of M").
+- Console commands `UAssPainMerger.Merges` (refresh, log each entry with status and rows) and
+  `UAssPainMerger.ApplyMerge <package> [save]` (checks that package, then `Apply` with all its rows; logs "Applied N of M").
 - `OnChanged` is broadcast after every change; the tab and the status bar entry read the subsystem.
 - `Notify(Text, Level)` shows a toast and logs it at the level's verbosity (Success: Display, 6 s; Warning: 8 s; Error: 10 s).
 
-`SUAssPainMergePanel` (the **Asset Merges** nomad tab, `UAssPainMerge::GetTabName()`) lists the entries (multi-select; Asset, Status, delete
+`SUAssPainMergerPanel` (the **Asset Merges** nomad tab, `UAssPainMerger::GetTabName()`) lists the entries (multi-select; Asset, Status, delete
 button) and the rows of the selected ones (Use checkbox, Object, Path, Current, Merged, Action). It keeps unticked keys per package;
 every other row that `CanTick` (applicable, not applied, file can be applied) is ticked. Apply and Apply and Save call `Apply`
 with the ticked keys of each selected package. The selection is kept by package name across refreshes.
-`SUAssPainMergeStatusBar` is added to the `SourceControl` section of `LevelEditor.StatusBar.ToolBar` and hidden while there are
+`SUAssPainMergerStatusBar` is added to the `SourceControl` section of `LevelEditor.StatusBar.ToolBar` and hidden while there are
 no entries.
 
 Caveats:
@@ -161,7 +161,7 @@ Caveats:
 
 ## 4. Automation tests
 
-`Private/Tests/UAssPainMergeTests.cpp` holds 8 tests under `UAssPainMerge.*`, compiled only with `WITH_DEV_AUTOMATION_TESTS`.
+`Private/Tests/UAssPainMergerTests.cpp` holds 8 tests under `UAssPainMerger.*`, compiled only with `WITH_DEV_AUTOMATION_TESTS`.
 They build their own Blueprints, Widget Blueprints and data assets in `/Temp` packages marked `PKG_InMemoryOnly`, and give
 `CheckMergeFile` a stand-in reader, so they never touch project content or run the reader.
 

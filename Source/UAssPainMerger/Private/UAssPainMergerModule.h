@@ -3,15 +3,15 @@
 #include "CoreMinimal.h"
 #include "Modules/ModuleInterface.h"
 
-DECLARE_LOG_CATEGORY_EXTERN(LogUAssPainMerge, Log, All);
+DECLARE_LOG_CATEGORY_EXTERN(LogUAssPainMerger, Log, All);
 
-namespace UAssPainMerge
+namespace UAssPainMerger
 {
 	/** Id of the Asset Merges tab (Window > Asset Merges). */
-	inline FName GetTabName() { return FName(TEXT("UAssPainMerge")); }
+	inline FName GetTabName() { return FName(TEXT("UAssPainMerger")); }
 }
 
-class FUAssPainMergeModule : public IModuleInterface
+class FUAssPainMergerModule : public IModuleInterface
 {
 public:
 	virtual void StartupModule() override;

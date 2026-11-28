@@ -1,4 +1,4 @@
-#include "UAssPainMergeSubsystem.h"
+#include "UAssPainMergerSubsystem.h"
 
 #include "AssetRegistry/IAssetRegistry.h"
 #include "Editor.h"
@@ -8,7 +8,7 @@
 #include "Framework/Notifications/NotificationManager.h"
 #include "HAL/FileManager.h"
 #include "HAL/IConsoleManager.h"
-#include "UAssPainMergeModule.h"
+#include "UAssPainMergerModule.h"
 #include "Kismet2/KismetEditorUtilities.h"
 #include "Misc/App.h"
 #include "Misc/ITransaction.h"
@@ -20,15 +20,15 @@
 #include "UObject/Package.h"
 #include "Widgets/Notifications/SNotificationList.h"
 
-#include UE_INLINE_GENERATED_CPP_BY_NAME(UAssPainMergeSubsystem)
+#include UE_INLINE_GENERATED_CPP_BY_NAME(UAssPainMergerSubsystem)
 
-#define LOCTEXT_NAMESPACE "UAssPainMerge"
+#define LOCTEXT_NAMESPACE "UAssPainMerger"
 
-using namespace UAssPainMerge;
+using namespace UAssPainMerger;
 
 namespace
 {
-	using EMergeNotice = UUAssPainMergeSubsystem::ENotice;
+	using EMergeNotice = UUAssPainMergerSubsystem::ENotice;
 
 	FString MergeAssetName(const FString& PackageName)
 	{
@@ -74,22 +74,22 @@ namespace
 	}
 }
 
-bool UUAssPainMergeSubsystem::ShouldCreateSubsystem(UObject* Outer) const
+bool UUAssPainMergerSubsystem::ShouldCreateSubsystem(UObject* Outer) const
 {
 	return !IsRunningCommandlet() && Super::ShouldCreateSubsystem(Outer);
 }
 
-void UUAssPainMergeSubsystem::Initialize(FSubsystemCollectionBase& Collection)
+void UUAssPainMergerSubsystem::Initialize(FSubsystemCollectionBase& Collection)
 {
 	Super::Initialize(Collection);
 
-	PackageSavedHandle = UPackage::PackageSavedWithContextEvent.AddUObject(this, &UUAssPainMergeSubsystem::OnPackageSaved);
+	PackageSavedHandle = UPackage::PackageSavedWithContextEvent.AddUObject(this, &UUAssPainMergerSubsystem::OnPackageSaved);
 
 	// The first check needs the asset registry, to find the merged assets.
 	IAssetRegistry& Registry = IAssetRegistry::GetChecked();
 	if (Registry.IsLoadingAssets())
 	{
-		FilesLoadedHandle = Registry.OnFilesLoaded().AddUObject(this, &UUAssPainMergeSubsystem::OnFilesLoaded);
+		FilesLoadedHandle = Registry.OnFilesLoaded().AddUObject(this, &UUAssPainMergerSubsystem::OnFilesLoaded);
 	}
 	else
 	{
@@ -106,20 +106,20 @@ void UUAssPainMergeSubsystem::Initialize(FSubsystemCollectionBase& Collection)
 	}
 
 	MergesCommand = IConsoleManager::Get().RegisterConsoleCommand(
-		TEXT("UAssPainMerge.Merges"),
-		TEXT("Checks the asset merges saved by the merge tool (Saved/UAssPainMerge/Merge) again and logs what each would change in its asset."),
+		TEXT("UAssPainMerger.Merges"),
+		TEXT("Checks the asset merges saved by the merge tool (Saved/UAssPainMerger/Merge) again and logs what each would change in its asset."),
 		FConsoleCommandDelegate::CreateWeakLambda(this, [this]()
 		{
 			Refresh(false);
 			LogEntries();
 		}));
 	ApplyMergeCommand = IConsoleManager::Get().RegisterConsoleCommand(
-		TEXT("UAssPainMerge.ApplyMerge"),
-		TEXT("UAssPainMerge.ApplyMerge <package> [save]: applies the rows of a Ready merge to its asset, as Apply in the Asset Merges tab; with save, as Apply and Save."),
-		FConsoleCommandWithArgsDelegate::CreateUObject(this, &UUAssPainMergeSubsystem::ApplyCommand));
+		TEXT("UAssPainMerger.ApplyMerge"),
+		TEXT("UAssPainMerger.ApplyMerge <package> [save]: applies the rows of a Ready merge to its asset, as Apply in the Asset Merges tab; with save, as Apply and Save."),
+		FConsoleCommandWithArgsDelegate::CreateUObject(this, &UUAssPainMergerSubsystem::ApplyCommand));
 }
 
-void UUAssPainMergeSubsystem::Deinitialize()
+void UUAssPainMergerSubsystem::Deinitialize()
 {
 	UPackage::PackageSavedWithContextEvent.Remove(PackageSavedHandle);
 	if (IAssetRegistry* Registry = IAssetRegistry::Get())
@@ -143,14 +143,14 @@ void UUAssPainMergeSubsystem::Deinitialize()
 	Super::Deinitialize();
 }
 
-bool UUAssPainMergeSubsystem::MatchesContext(const FTransactionContext& InContext, const TArray<TPair<UObject*, FTransactionObjectEvent>>& TransactionObjectContexts) const
+bool UUAssPainMergerSubsystem::MatchesContext(const FTransactionContext& InContext, const TArray<TPair<UObject*, FTransactionObjectEvent>>& TransactionObjectContexts) const
 {
 	// Called just before PostUndo/PostRedo, with the transaction being undone or redone.
 	UndoRedoTransactionId = InContext.TransactionId;
 	return true;
 }
 
-void UUAssPainMergeSubsystem::PostUndo(bool bSuccess)
+void UUAssPainMergerSubsystem::PostUndo(bool bSuccess)
 {
 	const FGuid TransactionId = UndoRedoTransactionId;
 	UndoRedoTransactionId.Invalidate();
@@ -176,7 +176,7 @@ void UUAssPainMergeSubsystem::PostUndo(bool bSuccess)
 	}
 }
 
-void UUAssPainMergeSubsystem::PostRedo(bool bSuccess)
+void UUAssPainMergerSubsystem::PostRedo(bool bSuccess)
 {
 	const FGuid TransactionId = UndoRedoTransactionId;
 	UndoRedoTransactionId.Invalidate();
@@ -186,7 +186,7 @@ void UUAssPainMergeSubsystem::PostRedo(bool bSuccess)
 	}
 }
 
-void UUAssPainMergeSubsystem::Refresh(bool bNotify)
+void UUAssPainMergerSubsystem::Refresh(bool bNotify)
 {
 	Check({});
 	if (bNotify)
@@ -196,17 +196,17 @@ void UUAssPainMergeSubsystem::Refresh(bool bNotify)
 	OnChanged.Broadcast();
 }
 
-const UUAssPainMergeSubsystem::FEntry* UUAssPainMergeSubsystem::FindEntry(const FString& PackageName) const
+const UUAssPainMergerSubsystem::FEntry* UUAssPainMergerSubsystem::FindEntry(const FString& PackageName) const
 {
 	return Entries.FindByPredicate([&PackageName](const FEntry& Entry) { return Entry.File.Location.PackageName == PackageName; });
 }
 
-UUAssPainMergeSubsystem::FEntry* UUAssPainMergeSubsystem::FindMutableEntry(const FString& PackageName)
+UUAssPainMergerSubsystem::FEntry* UUAssPainMergerSubsystem::FindMutableEntry(const FString& PackageName)
 {
 	return Entries.FindByPredicate([&PackageName](const FEntry& Entry) { return Entry.File.Location.PackageName == PackageName; });
 }
 
-EMergeStatus UUAssPainMergeSubsystem::GetStatus(const FEntry& Entry) const
+EMergeStatus UUAssPainMergerSubsystem::GetStatus(const FEntry& Entry) const
 {
 	const EMergeStatus Status = Entry.File.Status;
 	if ((Status == EMergeStatus::Ready || Status == EMergeStatus::Done) && !Entry.bChangedByApply && IsPackageDirty(Entry.File.Location.PackageName))
@@ -216,7 +216,7 @@ EMergeStatus UUAssPainMergeSubsystem::GetStatus(const FEntry& Entry) const
 	return Status;
 }
 
-FString UUAssPainMergeSubsystem::GetStatusMessage(const FEntry& Entry) const
+FString UUAssPainMergerSubsystem::GetStatusMessage(const FEntry& Entry) const
 {
 	if (GetStatus(Entry) == EMergeStatus::UnsavedChanges && Entry.File.Status != EMergeStatus::UnsavedChanges)
 	{
@@ -225,13 +225,13 @@ FString UUAssPainMergeSubsystem::GetStatusMessage(const FEntry& Entry) const
 	return Entry.File.Message;
 }
 
-bool UUAssPainMergeSubsystem::IsAppliedNotSaved(const FEntry& Entry, const FString& RowKey) const
+bool UUAssPainMergerSubsystem::IsAppliedNotSaved(const FEntry& Entry, const FString& RowKey) const
 {
 	const FGuid* TransactionId = Entry.Applied.Find(RowKey);
 	return TransactionId && !UndoneTransactions.Contains(*TransactionId);
 }
 
-int32 UUAssPainMergeSubsystem::GetToApplyNum() const
+int32 UUAssPainMergerSubsystem::GetToApplyNum() const
 {
 	int32 Num = 0;
 	for (const FEntry& Entry : Entries)
@@ -241,13 +241,13 @@ int32 UUAssPainMergeSubsystem::GetToApplyNum() const
 	return Num;
 }
 
-FString UUAssPainMergeSubsystem::GetRowKey(const FMergeRow& Row)
+FString UUAssPainMergerSubsystem::GetRowKey(const FMergeRow& Row)
 {
 	// A path never holds a line break: the merge text has one line per path.
 	return Row.Object + TEXT("\n") + Row.Path;
 }
 
-void UUAssPainMergeSubsystem::Check(const TOptional<TSet<FString>>& Packages)
+void UUAssPainMergerSubsystem::Check(const TOptional<TSet<FString>>& Packages)
 {
 	TArray<FMergeFileLocation> Locations = FindMergeFiles(GetMergeDir());
 	if (Packages)
@@ -288,10 +288,10 @@ void UUAssPainMergeSubsystem::Check(const TOptional<TSet<FString>>& Packages)
 	}
 	New.Sort([](const FEntry& A, const FEntry& B) { return A.File.Location.PackageName < B.File.Location.PackageName; });
 	Entries = MoveTemp(New);
-	UE_LOG(LogUAssPainMerge, Log, TEXT("Checked %d merge file(s) in %s"), Files.Num(), *GetMergeDir());
+	UE_LOG(LogUAssPainMerger, Log, TEXT("Checked %d merge file(s) in %s"), Files.Num(), *GetMergeDir());
 }
 
-void UUAssPainMergeSubsystem::ShowNotification()
+void UUAssPainMergerSubsystem::ShowNotification()
 {
 	CloseMergeNotification(Notification);
 	Notification.Reset();
@@ -331,12 +331,12 @@ void UUAssPainMergeSubsystem::ShowNotification()
 	}
 }
 
-void UUAssPainMergeSubsystem::OpenMergeTab()
+void UUAssPainMergerSubsystem::OpenMergeTab()
 {
-	FGlobalTabmanager::Get()->TryInvokeTab(FTabId(UAssPainMerge::GetTabName()));
+	FGlobalTabmanager::Get()->TryInvokeTab(FTabId(UAssPainMerger::GetTabName()));
 }
 
-void UUAssPainMergeSubsystem::OnFilesLoaded()
+void UUAssPainMergerSubsystem::OnFilesLoaded()
 {
 	if (IAssetRegistry* Registry = IAssetRegistry::Get())
 	{
@@ -346,23 +346,23 @@ void UUAssPainMergeSubsystem::OnFilesLoaded()
 	Refresh(true);
 }
 
-void UUAssPainMergeSubsystem::Notify(const FText& Text, ENotice Level)
+void UUAssPainMergerSubsystem::Notify(const FText& Text, ENotice Level)
 {
 	FNotificationInfo Info(Text);
 	switch (Level)
 	{
 	case ENotice::Success:
-		UE_LOG(LogUAssPainMerge, Display, TEXT("%s"), *Text.ToString());
+		UE_LOG(LogUAssPainMerger, Display, TEXT("%s"), *Text.ToString());
 		Info.ExpireDuration = 6.0f;
 		Info.bUseSuccessFailIcons = true;
 		break;
 	case ENotice::Warning:
-		UE_LOG(LogUAssPainMerge, Warning, TEXT("%s"), *Text.ToString());
+		UE_LOG(LogUAssPainMerger, Warning, TEXT("%s"), *Text.ToString());
 		Info.ExpireDuration = 8.0f;
 		Info.Image = FAppStyle::GetBrush(TEXT("Icons.WarningWithColor"));
 		break;
 	case ENotice::Error:
-		UE_LOG(LogUAssPainMerge, Error, TEXT("%s"), *Text.ToString());
+		UE_LOG(LogUAssPainMerger, Error, TEXT("%s"), *Text.ToString());
 		Info.ExpireDuration = 10.0f;
 		Info.bUseSuccessFailIcons = true;
 		break;
@@ -376,7 +376,7 @@ void UUAssPainMergeSubsystem::Notify(const FText& Text, ENotice Level)
 	}
 }
 
-int32 UUAssPainMergeSubsystem::Apply(const TArray<FApplyRequest>& Requests, bool bSave)
+int32 UUAssPainMergerSubsystem::Apply(const TArray<FApplyRequest>& Requests, bool bSave)
 {
 	struct FItem
 	{
@@ -394,7 +394,7 @@ int32 UUAssPainMergeSubsystem::Apply(const TArray<FApplyRequest>& Requests, bool
 		if (!Entry || !CanApply(*Entry))
 		{
 			const FString Status = Entry ? LexToString(GetStatus(*Entry)) : TEXT("no merge file");
-			UE_LOG(LogUAssPainMerge, Warning, TEXT("%s: not applied (%s)"), *Request.Key, *Status);
+			UE_LOG(LogUAssPainMerger, Warning, TEXT("%s: not applied (%s)"), *Request.Key, *Status);
 			Skipped.Add(FString::Printf(TEXT("%s (%s)"), *MergeAssetName(Request.Key), *Status));
 			continue;
 		}
@@ -417,7 +417,7 @@ int32 UUAssPainMergeSubsystem::Apply(const TArray<FApplyRequest>& Requests, bool
 		Item.Asset = LoadAsset(Request.Key);
 		if (!Item.Asset)
 		{
-			UE_LOG(LogUAssPainMerge, Warning, TEXT("%s: can't load the asset"), *Request.Key);
+			UE_LOG(LogUAssPainMerger, Warning, TEXT("%s: can't load the asset"), *Request.Key);
 			Skipped.Add(FString::Printf(TEXT("%s (can't load it)"), *MergeAssetName(Request.Key)));
 			continue;
 		}
@@ -475,7 +475,7 @@ int32 UUAssPainMergeSubsystem::Apply(const TArray<FApplyRequest>& Requests, bool
 		{
 			const FMergeRow& Row = Item.Rows[Index];
 			const FRowResult& Result = Results[ItemIndex][Index];
-			UE_LOG(LogUAssPainMerge, Display, TEXT("%s  %s: %s [%s] %s%s%s"), *Item.PackageName, LexToString(Result.Result), LexToString(Row.Action),
+			UE_LOG(LogUAssPainMerger, Display, TEXT("%s  %s: %s [%s] %s%s%s"), *Item.PackageName, LexToString(Result.Result), LexToString(Row.Action),
 				*Row.Object, *Row.Path, Result.Message.IsEmpty() ? TEXT("") : TEXT(". "), *Result.Message);
 			if (Result.Result == ERowResult::Failed)
 			{
@@ -525,41 +525,41 @@ int32 UUAssPainMergeSubsystem::Apply(const TArray<FApplyRequest>& Requests, bool
 		}
 		if (NotSaved.IsEmpty())
 		{
-			UUAssPainMergeSubsystem::Notify(FText::Format(LOCTEXT("MergeAppliedSaved", "Applied {0} merge row(s) to {1} and saved."),
+			UUAssPainMergerSubsystem::Notify(FText::Format(LOCTEXT("MergeAppliedSaved", "Applied {0} merge row(s) to {1} and saved."),
 				FText::AsNumber(NumApplied), AssetNames), EMergeNotice::Success);
 		}
 		else
 		{
 			// With -unattended the editor cancels every save that may need a source-control checkout.
-			UUAssPainMergeSubsystem::Notify(FText::Format(LOCTEXT("MergeAppliedNotSaved", "Applied {0} merge row(s) to {1}, but {2} was not saved{3}. Save it to finish the merge; Ctrl+Z reverts the apply."),
+			UUAssPainMergerSubsystem::Notify(FText::Format(LOCTEXT("MergeAppliedNotSaved", "Applied {0} merge row(s) to {1}, but {2} was not saved{3}. Save it to finish the merge; Ctrl+Z reverts the apply."),
 				FText::AsNumber(NumApplied), AssetNames, FText::FromString(JoinNames(NotSaved)),
 				FApp::IsUnattended() ? LOCTEXT("UnattendedNoSave", " (the editor doesn't save from commands in -unattended runs)") : FText::GetEmpty()), EMergeNotice::Warning);
 		}
 	}
 	else if (NumApplied > 0)
 	{
-		UUAssPainMergeSubsystem::Notify(FText::Format(LOCTEXT("MergeApplied", "Applied {0} merge row(s) to {1}. Not saved; Ctrl+Z reverts."),
+		UUAssPainMergerSubsystem::Notify(FText::Format(LOCTEXT("MergeApplied", "Applied {0} merge row(s) to {1}. Not saved; Ctrl+Z reverts."),
 			FText::AsNumber(NumApplied), AssetNames), EMergeNotice::Success);
 	}
 	else if (NumFailed == 0 && Items.Num() > 0)
 	{
-		UUAssPainMergeSubsystem::Notify(LOCTEXT("MergeNothingChanged", "Nothing to change: the loaded assets already have the merged values. Save them to finish the merge."),
+		UUAssPainMergerSubsystem::Notify(LOCTEXT("MergeNothingChanged", "Nothing to change: the loaded assets already have the merged values. Save them to finish the merge."),
 			EMergeNotice::Success);
 	}
 	if (NumFailed > 0)
 	{
-		UUAssPainMergeSubsystem::Notify(FText::Format(LOCTEXT("MergeRowsFailed", "{0} merge row(s) could not be applied; the others were. The Asset Merges tab shows why."),
+		UUAssPainMergerSubsystem::Notify(FText::Format(LOCTEXT("MergeRowsFailed", "{0} merge row(s) could not be applied; the others were. The Asset Merges tab shows why."),
 			FText::AsNumber(NumFailed)), EMergeNotice::Warning);
 	}
 	if (Skipped.Num() > 0)
 	{
-		UUAssPainMergeSubsystem::Notify(FText::Format(LOCTEXT("MergeSkipped", "Not applied: {0}."), FText::FromString(JoinNames(Skipped))), EMergeNotice::Warning);
+		UUAssPainMergerSubsystem::Notify(FText::Format(LOCTEXT("MergeSkipped", "Not applied: {0}."), FText::FromString(JoinNames(Skipped))), EMergeNotice::Warning);
 	}
 	OnChanged.Broadcast();
 	return NumApplied;
 }
 
-bool UUAssPainMergeSubsystem::DeleteMergeFile(const FString& PackageName)
+bool UUAssPainMergerSubsystem::DeleteMergeFile(const FString& PackageName)
 {
 	const FEntry* Entry = FindEntry(PackageName);
 	if (!Entry)
@@ -569,11 +569,11 @@ bool UUAssPainMergeSubsystem::DeleteMergeFile(const FString& PackageName)
 	const FString MergedFile = Entry->File.Location.MergedFile;
 	if (FPaths::FileExists(MergedFile) && !IFileManager::Get().Delete(*MergedFile, false, true, true))
 	{
-		UUAssPainMergeSubsystem::Notify(FText::Format(LOCTEXT("MergeDeleteFailed", "Asset Merges: can't delete {0}. Is it open in another program?"),
+		UUAssPainMergerSubsystem::Notify(FText::Format(LOCTEXT("MergeDeleteFailed", "Asset Merges: can't delete {0}. Is it open in another program?"),
 			FText::FromString(MergedFile)), EMergeNotice::Error);
 		return false;
 	}
-	UE_LOG(LogUAssPainMerge, Display, TEXT("Deleted %s"), *MergedFile);
+	UE_LOG(LogUAssPainMerger, Display, TEXT("Deleted %s"), *MergedFile);
 
 	// The folders left empty, up to the merge folder. Only empty ones: the folder of /Game/A may also hold the merge of /Game/A/B.
 	const FString Root = NormalizedDir(GetMergeDir());
@@ -596,7 +596,7 @@ bool UUAssPainMergeSubsystem::DeleteMergeFile(const FString& PackageName)
 	return true;
 }
 
-void UUAssPainMergeSubsystem::OnPackageSaved(const FString& PackageFileName, UPackage* Package, FObjectPostSaveContext Context)
+void UUAssPainMergerSubsystem::OnPackageSaved(const FString& PackageFileName, UPackage* Package, FObjectPostSaveContext Context)
 {
 	if (!Package || Context.IsFromAutoSave() || Context.IsProceduralSave() || Context.IsCooking())
 	{
@@ -611,11 +611,11 @@ void UUAssPainMergeSubsystem::OnPackageSaved(const FString& PackageFileName, UPa
 	SavedPackages.Add(PackageName);
 	if (!SavedTicker.IsValid())
 	{
-		SavedTicker = FTSTicker::GetCoreTicker().AddTicker(FTickerDelegate::CreateUObject(this, &UUAssPainMergeSubsystem::ProcessSaved));
+		SavedTicker = FTSTicker::GetCoreTicker().AddTicker(FTickerDelegate::CreateUObject(this, &UUAssPainMergerSubsystem::ProcessSaved));
 	}
 }
 
-bool UUAssPainMergeSubsystem::ProcessSaved(float DeltaTime)
+bool UUAssPainMergerSubsystem::ProcessSaved(float DeltaTime)
 {
 	SavedTicker.Reset();
 	const TSet<FString> Packages = MoveTemp(SavedPackages);
@@ -635,13 +635,13 @@ bool UUAssPainMergeSubsystem::ProcessSaved(float DeltaTime)
 	return false;
 }
 
-void UUAssPainMergeSubsystem::LogEntries() const
+void UUAssPainMergerSubsystem::LogEntries() const
 {
-	UE_LOG(LogUAssPainMerge, Display, TEXT("%d merge file(s) in %s"), Entries.Num(), *GetMergeDir());
+	UE_LOG(LogUAssPainMerger, Display, TEXT("%d merge file(s) in %s"), Entries.Num(), *GetMergeDir());
 	for (const FEntry& Entry : Entries)
 	{
 		const FString Message = GetStatusMessage(Entry);
-		UE_LOG(LogUAssPainMerge, Display, TEXT("%s: %s%s%s"), *Entry.File.Location.PackageName, LexToString(GetStatus(Entry)),
+		UE_LOG(LogUAssPainMerger, Display, TEXT("%s: %s%s%s"), *Entry.File.Location.PackageName, LexToString(GetStatus(Entry)),
 			Message.IsEmpty() ? TEXT("") : TEXT(". "), *Message);
 		for (const FMergeRow& Row : Entry.File.Rows)
 		{
@@ -650,17 +650,17 @@ void UUAssPainMergeSubsystem::LogEntries() const
 			const FString Note = IsAppliedNotSaved(Entry, Key) ? TEXT(" (applied, not saved)")
 				: Failure ? FString::Printf(TEXT(" (failed: %s)"), **Failure)
 				: FString();
-			UE_LOG(LogUAssPainMerge, Display, TEXT("  %s [%s] %s: %s -> %s%s%s%s"), LexToString(Row.Action), *Row.Object, *Row.Path,
+			UE_LOG(LogUAssPainMerger, Display, TEXT("  %s [%s] %s: %s -> %s%s%s%s"), LexToString(Row.Action), *Row.Object, *Row.Path,
 				*DescribeValue(Row.Current), *DescribeValue(Row.Merged), Row.Reason.IsEmpty() ? TEXT("") : TEXT(". "), *Row.Reason, *Note);
 		}
 	}
 }
 
-void UUAssPainMergeSubsystem::ApplyCommand(const TArray<FString>& Args)
+void UUAssPainMergerSubsystem::ApplyCommand(const TArray<FString>& Args)
 {
 	if (Args.IsEmpty())
 	{
-		UE_LOG(LogUAssPainMerge, Warning, TEXT("Usage: UAssPainMerge.ApplyMerge <package, e.g. /Game/A/BP_B> [save]"));
+		UE_LOG(LogUAssPainMerger, Warning, TEXT("Usage: UAssPainMerger.ApplyMerge <package, e.g. /Game/A/BP_B> [save]"));
 		return;
 	}
 	const FString& PackageName = Args[0];
@@ -670,7 +670,7 @@ void UUAssPainMergeSubsystem::ApplyCommand(const TArray<FString>& Args)
 	const FEntry* Entry = FindEntry(PackageName);
 	if (!Entry)
 	{
-		UE_LOG(LogUAssPainMerge, Warning, TEXT("There's no merge for %s in %s."), *PackageName, *GetMergeDir());
+		UE_LOG(LogUAssPainMerger, Warning, TEXT("There's no merge for %s in %s."), *PackageName, *GetMergeDir());
 		OnChanged.Broadcast();
 		return;
 	}
@@ -681,7 +681,7 @@ void UUAssPainMergeSubsystem::ApplyCommand(const TArray<FString>& Args)
 	}
 	const int32 NumRows = Keys.Num();
 	const int32 NumApplied = Apply({ { PackageName, MoveTemp(Keys) } }, bSave);
-	UE_LOG(LogUAssPainMerge, Display, TEXT("Applied %d of %d row(s) to %s."), NumApplied, NumRows, *PackageName);
+	UE_LOG(LogUAssPainMerger, Display, TEXT("Applied %d of %d row(s) to %s."), NumApplied, NumRows, *PackageName);
 }
 
 #undef LOCTEXT_NAMESPACE

@@ -1,29 +1,29 @@
 #pragma once
 
-#include "UAssPainMerge.h"
+#include "UAssPainMerger.h"
 #include "Containers/Ticker.h"
 #include "CoreMinimal.h"
 #include "EditorSubsystem.h"
 #include "EditorUndoClient.h"
 #include "Misc/Guid.h"
 
-#include "UAssPainMergeSubsystem.generated.h"
+#include "UAssPainMergerSubsystem.generated.h"
 
 class SNotificationItem;
 class UPackage;
 class FObjectPostSaveContext;
 
 /**
- * The asset merges saved by the merge tool (see UAssPainMerge.h) while the editor runs: lists them in the Asset Merges tab, applies the
+ * The asset merges saved by the merge tool (see UAssPainMerger.h) while the editor runs: lists them in the Asset Merges tab, applies the
  * rows the user picks, and works a merge out again when its asset is saved.
  *
  * The merge files are checked when the editor has started (once the asset registry has loaded), on the tab's Refresh and on
- * UAssPainMerge.Merges. Each check runs the reader on each asset. Nothing is recorded on disk; a merge file stays until the user deletes it.
+ * UAssPainMerger.Merges. Each check runs the reader on each asset. Nothing is recorded on disk; a merge file stays until the user deletes it.
  *
- * Console commands: UAssPainMerge.Merges (check and log), UAssPainMerge.ApplyMerge <package> [save].
+ * Console commands: UAssPainMerger.Merges (check and log), UAssPainMerger.ApplyMerge <package> [save].
  */
 UCLASS()
-class UUAssPainMergeSubsystem : public UEditorSubsystem, public FEditorUndoClient
+class UUAssPainMergerSubsystem : public UEditorSubsystem, public FEditorUndoClient
 {
 	GENERATED_BODY()
 
@@ -31,7 +31,7 @@ public:
 	/** A merge file as the last check saw it, and what this session did with it since its asset was last saved. */
 	struct FEntry
 	{
-		UAssPainMerge::FMergeFile File;
+		UAssPainMerger::FMergeFile File;
 		/** Rows applied by Apply since the asset was last saved, by row key, with the transaction that applied them. */
 		TMap<FString, FGuid> Applied;
 		/** Rows that failed at the last Apply, by row key, with the reason. */
@@ -60,11 +60,11 @@ public:
 	 * The status now: the checked one, except that an asset that has unsaved changes Apply didn't make is UnsavedChanges. The reader
 	 * reads the saved file, so its rows don't show such changes.
 	 */
-	UAssPainMerge::EMergeStatus GetStatus(const FEntry& Entry) const;
+	UAssPainMerger::EMergeStatus GetStatus(const FEntry& Entry) const;
 	FString GetStatusMessage(const FEntry& Entry) const;
 
 	/** Whether rows of the file may be applied now. */
-	bool CanApply(const FEntry& Entry) const { return UAssPainMerge::CanApply(GetStatus(Entry)); }
+	bool CanApply(const FEntry& Entry) const { return UAssPainMerger::CanApply(GetStatus(Entry)); }
 
 	/** The row was applied in this session (and not undone), but the asset hasn't been saved since. */
 	bool IsAppliedNotSaved(const FEntry& Entry, const FString& RowKey) const;
@@ -73,7 +73,7 @@ public:
 	int32 GetToApplyNum() const;
 
 	/** Identifies a row of a file: its object and path. */
-	static FString GetRowKey(const UAssPainMerge::FMergeRow& Row);
+	static FString GetRowKey(const UAssPainMerger::FMergeRow& Row);
 
 	/** The rows to apply, by package, as row keys. */
 	using FApplyRequest = TPair<FString, TArray<FString>>;

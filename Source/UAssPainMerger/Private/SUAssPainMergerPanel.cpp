@@ -1,9 +1,9 @@
-#include "SUAssPainMergePanel.h"
+#include "SUAssPainMergerPanel.h"
 
 #include "AssetRegistry/AssetData.h"
 #include "AssetRegistry/IAssetRegistry.h"
 #include "Editor.h"
-#include "UAssPainMergeSubsystem.h"
+#include "UAssPainMergerSubsystem.h"
 #include "Misc/MessageDialog.h"
 #include "Misc/PackageName.h"
 #include "Styling/AppStyle.h"
@@ -20,13 +20,13 @@
 #include "Widgets/Views/SHeaderRow.h"
 #include "Widgets/Views/STableRow.h"
 
-#define LOCTEXT_NAMESPACE "UAssPainMerge"
+#define LOCTEXT_NAMESPACE "UAssPainMerger"
 
-using namespace UAssPainMerge;
+using namespace UAssPainMerger;
 
 namespace
 {
-	using FMergeEntry = UUAssPainMergeSubsystem::FEntry;
+	using FMergeEntry = UUAssPainMergerSubsystem::FEntry;
 
 	const FName MergeColumnAsset(TEXT("Asset"));
 	const FName MergeColumnStatus(TEXT("Status"));
@@ -38,7 +38,7 @@ namespace
 	const FName MergeColumnMerged(TEXT("Merged"));
 	const FName MergeColumnAction(TEXT("Action"));
 
-	const FMergeEntry* FindMergeEntry(const UUAssPainMergeSubsystem* Subsystem, const FString& PackageName)
+	const FMergeEntry* FindMergeEntry(const UUAssPainMergerSubsystem* Subsystem, const FString& PackageName)
 	{
 		return Subsystem ? Subsystem->FindEntry(PackageName) : nullptr;
 	}
@@ -93,24 +93,24 @@ namespace
 		return FText::GetEmpty();
 	}
 
-	class SFileRow : public SMultiColumnTableRow<TSharedPtr<SUAssPainMergePanel::FFileItem>>
+	class SFileRow : public SMultiColumnTableRow<TSharedPtr<SUAssPainMergerPanel::FFileItem>>
 	{
 	public:
 		SLATE_BEGIN_ARGS(SFileRow) {}
 		SLATE_END_ARGS()
 
-		void Construct(const FArguments& InArgs, const TSharedRef<STableViewBase>& Owner, TSharedPtr<SUAssPainMergePanel::FFileItem> InItem,
-			TWeakPtr<SUAssPainMergePanel> InPanel)
+		void Construct(const FArguments& InArgs, const TSharedRef<STableViewBase>& Owner, TSharedPtr<SUAssPainMergerPanel::FFileItem> InItem,
+			TWeakPtr<SUAssPainMergerPanel> InPanel)
 		{
 			Item = InItem;
 			Panel = InPanel;
-			SMultiColumnTableRow<TSharedPtr<SUAssPainMergePanel::FFileItem>>::Construct(FSuperRowType::FArguments(), Owner);
+			SMultiColumnTableRow<TSharedPtr<SUAssPainMergerPanel::FFileItem>>::Construct(FSuperRowType::FArguments(), Owner);
 		}
 
 		virtual TSharedRef<SWidget> GenerateWidgetForColumn(const FName& Column) override
 		{
-			const TSharedPtr<SUAssPainMergePanel::FFileItem> Captured = Item;
-			const TWeakPtr<SUAssPainMergePanel> WeakPanel = Panel;
+			const TSharedPtr<SUAssPainMergerPanel::FFileItem> Captured = Item;
+			const TWeakPtr<SUAssPainMergerPanel> WeakPanel = Panel;
 			if (Column == MergeColumnDelete)
 			{
 				return SNew(SBox)
@@ -123,7 +123,7 @@ namespace
 						.ToolTipText(LOCTEXT("DeleteMergeTip", "Delete the merge file: the merge is finished, or you want to drop it. Asks first."))
 						.OnClicked_Lambda([Captured, WeakPanel]()
 						{
-							if (const TSharedPtr<SUAssPainMergePanel> Pinned = WeakPanel.Pin())
+							if (const TSharedPtr<SUAssPainMergerPanel> Pinned = WeakPanel.Pin())
 							{
 								Pinned->DeleteMergeFile(Captured->PackageName);
 							}
@@ -149,8 +149,8 @@ namespace
 			}
 			auto GetStatus = [Captured, WeakPanel]() -> TOptional<EMergeStatus>
 			{
-				const TSharedPtr<SUAssPainMergePanel> Pinned = WeakPanel.Pin();
-				const UUAssPainMergeSubsystem* Subsystem = Pinned ? Pinned->GetSubsystem() : nullptr;
+				const TSharedPtr<SUAssPainMergerPanel> Pinned = WeakPanel.Pin();
+				const UUAssPainMergerSubsystem* Subsystem = Pinned ? Pinned->GetSubsystem() : nullptr;
 				const FMergeEntry* Entry = FindMergeEntry(Subsystem, Captured->PackageName);
 				return Entry ? TOptional<EMergeStatus>(Subsystem->GetStatus(*Entry)) : TOptional<EMergeStatus>();
 			};
@@ -175,8 +175,8 @@ namespace
 					})
 					.ToolTipText_Lambda([Captured, WeakPanel]()
 					{
-						const TSharedPtr<SUAssPainMergePanel> Pinned = WeakPanel.Pin();
-						const UUAssPainMergeSubsystem* Subsystem = Pinned ? Pinned->GetSubsystem() : nullptr;
+						const TSharedPtr<SUAssPainMergerPanel> Pinned = WeakPanel.Pin();
+						const UUAssPainMergerSubsystem* Subsystem = Pinned ? Pinned->GetSubsystem() : nullptr;
 						const FMergeEntry* Entry = FindMergeEntry(Subsystem, Captured->PackageName);
 						const FString Message = Entry ? Subsystem->GetStatusMessage(*Entry) : FString();
 						return FText::FromString(Message.IsEmpty() ? Captured->PackageName : Message);
@@ -185,28 +185,28 @@ namespace
 		}
 
 	private:
-		TSharedPtr<SUAssPainMergePanel::FFileItem> Item;
-		TWeakPtr<SUAssPainMergePanel> Panel;
+		TSharedPtr<SUAssPainMergerPanel::FFileItem> Item;
+		TWeakPtr<SUAssPainMergerPanel> Panel;
 	};
 
-	class SMergeRowRow : public SMultiColumnTableRow<TSharedPtr<SUAssPainMergePanel::FRowItem>>
+	class SMergeRowRow : public SMultiColumnTableRow<TSharedPtr<SUAssPainMergerPanel::FRowItem>>
 	{
 	public:
 		SLATE_BEGIN_ARGS(SMergeRowRow) {}
 		SLATE_END_ARGS()
 
-		void Construct(const FArguments& InArgs, const TSharedRef<STableViewBase>& Owner, TSharedPtr<SUAssPainMergePanel::FRowItem> InItem,
-			TWeakPtr<SUAssPainMergePanel> InPanel)
+		void Construct(const FArguments& InArgs, const TSharedRef<STableViewBase>& Owner, TSharedPtr<SUAssPainMergerPanel::FRowItem> InItem,
+			TWeakPtr<SUAssPainMergerPanel> InPanel)
 		{
 			Item = InItem;
 			Panel = InPanel;
-			SMultiColumnTableRow<TSharedPtr<SUAssPainMergePanel::FRowItem>>::Construct(FSuperRowType::FArguments(), Owner);
+			SMultiColumnTableRow<TSharedPtr<SUAssPainMergerPanel::FRowItem>>::Construct(FSuperRowType::FArguments(), Owner);
 		}
 
 		virtual TSharedRef<SWidget> GenerateWidgetForColumn(const FName& Column) override
 		{
-			const TSharedPtr<SUAssPainMergePanel::FRowItem> Captured = Item;
-			const TWeakPtr<SUAssPainMergePanel> WeakPanel = Panel;
+			const TSharedPtr<SUAssPainMergerPanel::FRowItem> Captured = Item;
+			const TWeakPtr<SUAssPainMergerPanel> WeakPanel = Panel;
 			const FMergeRow& Row = Item->Row;
 			const bool bApplicable = Row.Action != EMergeAction::NotApplicable;
 
@@ -219,24 +219,24 @@ namespace
 						SNew(SCheckBox)
 						.IsChecked_Lambda([Captured, WeakPanel]()
 						{
-							const TSharedPtr<SUAssPainMergePanel> Pinned = WeakPanel.Pin();
+							const TSharedPtr<SUAssPainMergerPanel> Pinned = WeakPanel.Pin();
 							return Pinned && Pinned->IsTicked(*Captured) ? ECheckBoxState::Checked : ECheckBoxState::Unchecked;
 						})
 						.IsEnabled_Lambda([Captured, WeakPanel]()
 						{
-							const TSharedPtr<SUAssPainMergePanel> Pinned = WeakPanel.Pin();
+							const TSharedPtr<SUAssPainMergerPanel> Pinned = WeakPanel.Pin();
 							return Pinned && Pinned->CanTick(*Captured);
 						})
 						.OnCheckStateChanged_Lambda([Captured, WeakPanel](ECheckBoxState State)
 						{
-							if (const TSharedPtr<SUAssPainMergePanel> Pinned = WeakPanel.Pin())
+							if (const TSharedPtr<SUAssPainMergerPanel> Pinned = WeakPanel.Pin())
 							{
 								Pinned->SetTicked(*Captured, State == ECheckBoxState::Checked);
 							}
 						})
 						.ToolTipText_Lambda([Captured, WeakPanel]()
 						{
-							const TSharedPtr<SUAssPainMergePanel> Pinned = WeakPanel.Pin();
+							const TSharedPtr<SUAssPainMergerPanel> Pinned = WeakPanel.Pin();
 							return Pinned ? Pinned->GetRowTooltip(*Captured) : FText::GetEmpty();
 						})
 					];
@@ -252,7 +252,7 @@ namespace
 						SNew(STextBlock)
 						.Text_Lambda([Captured, WeakPanel, Text]()
 						{
-							const TSharedPtr<SUAssPainMergePanel> Pinned = WeakPanel.Pin();
+							const TSharedPtr<SUAssPainMergerPanel> Pinned = WeakPanel.Pin();
 							if (Pinned && Pinned->IsAppliedNotSaved(*Captured))
 							{
 								return LOCTEXT("RowAppliedNotSaved", "Applied, not saved");
@@ -265,7 +265,7 @@ namespace
 						})
 						.ToolTipText_Lambda([Captured, WeakPanel, Tooltip]()
 						{
-							const TSharedPtr<SUAssPainMergePanel> Pinned = WeakPanel.Pin();
+							const TSharedPtr<SUAssPainMergerPanel> Pinned = WeakPanel.Pin();
 							const FString* Failure = Pinned ? Pinned->FindFailure(*Captured) : nullptr;
 							if (Pinned && Pinned->IsAppliedNotSaved(*Captured))
 							{
@@ -275,7 +275,7 @@ namespace
 						})
 						.ColorAndOpacity_Lambda([Captured, WeakPanel, bApplicable]()
 						{
-							const TSharedPtr<SUAssPainMergePanel> Pinned = WeakPanel.Pin();
+							const TSharedPtr<SUAssPainMergerPanel> Pinned = WeakPanel.Pin();
 							if (Pinned && Pinned->IsAppliedNotSaved(*Captured))
 							{
 								return FSlateColor(FStyleColors::AccentGreen);
@@ -319,7 +319,7 @@ namespace
 					.ColorAndOpacity_Lambda([Captured, WeakPanel, bApplicable, bInherited]()
 					{
 						// Rows that are not applicable or already applied are greyed: nothing to do for them here.
-						const TSharedPtr<SUAssPainMergePanel> Pinned = WeakPanel.Pin();
+						const TSharedPtr<SUAssPainMergerPanel> Pinned = WeakPanel.Pin();
 						const bool bDone = Pinned && Pinned->IsAppliedNotSaved(*Captured);
 						return !bApplicable || bDone || bInherited ? FSlateColor::UseSubduedForeground() : FSlateColor::UseForeground();
 					})
@@ -327,17 +327,17 @@ namespace
 		}
 
 	private:
-		TSharedPtr<SUAssPainMergePanel::FRowItem> Item;
-		TWeakPtr<SUAssPainMergePanel> Panel;
+		TSharedPtr<SUAssPainMergerPanel::FRowItem> Item;
+		TWeakPtr<SUAssPainMergerPanel> Panel;
 	};
 }
 
-void SUAssPainMergePanel::Construct(const FArguments& InArgs)
+void SUAssPainMergerPanel::Construct(const FArguments& InArgs)
 {
-	Subsystem = GEditor ? GEditor->GetEditorSubsystem<UUAssPainMergeSubsystem>() : nullptr;
+	Subsystem = GEditor ? GEditor->GetEditorSubsystem<UUAssPainMergerSubsystem>() : nullptr;
 	if (Subsystem.IsValid())
 	{
-		ChangedHandle = Subsystem->OnChanged.AddSP(this, &SUAssPainMergePanel::Refresh);
+		ChangedHandle = Subsystem->OnChanged.AddSP(this, &SUAssPainMergerPanel::Refresh);
 	}
 
 	ChildSlot
@@ -354,7 +354,7 @@ void SUAssPainMergePanel::Construct(const FArguments& InArgs)
 			.VAlign(VAlign_Center)
 			[
 				SNew(STextBlock)
-				.Text(this, &SUAssPainMergePanel::GetSummaryText)
+				.Text(this, &SUAssPainMergerPanel::GetSummaryText)
 				.AutoWrapText(true)
 			]
 			+ SHorizontalBox::Slot()
@@ -364,7 +364,7 @@ void SUAssPainMergePanel::Construct(const FArguments& InArgs)
 				SNew(SButton)
 				.Text(LOCTEXT("MergeRefresh", "Refresh"))
 				.ToolTipText(LOCTEXT("MergeRefreshTip", "Check the merge files again, e.g. after a merge in TortoiseGit. Runs the reader on each asset."))
-				.OnClicked(this, &SUAssPainMergePanel::OnRefreshClicked)
+				.OnClicked(this, &SUAssPainMergerPanel::OnRefreshClicked)
 			]
 		]
 
@@ -384,9 +384,9 @@ void SUAssPainMergePanel::Construct(const FArguments& InArgs)
 					SAssignNew(FileList, SListView<TSharedPtr<FFileItem>>)
 					.ListItemsSource(&FileItems)
 					.SelectionMode(ESelectionMode::Multi)
-					.OnGenerateRow(this, &SUAssPainMergePanel::GenerateFileRow)
-					.OnSelectionChanged(this, &SUAssPainMergePanel::OnFileSelectionChanged)
-					.OnMouseButtonDoubleClick(this, &SUAssPainMergePanel::OnFileDoubleClicked)
+					.OnGenerateRow(this, &SUAssPainMergerPanel::GenerateFileRow)
+					.OnSelectionChanged(this, &SUAssPainMergerPanel::OnFileSelectionChanged)
+					.OnMouseButtonDoubleClick(this, &SUAssPainMergerPanel::OnFileDoubleClicked)
 					.HeaderRow
 					(
 						SNew(SHeaderRow)
@@ -407,7 +407,7 @@ void SUAssPainMergePanel::Construct(const FArguments& InArgs)
 				.Padding(4.0f, 0.0f, 0.0f, 6.0f)
 				[
 					SNew(STextBlock)
-					.Text(this, &SUAssPainMergePanel::GetDetailText)
+					.Text(this, &SUAssPainMergerPanel::GetDetailText)
 					.AutoWrapText(true)
 				]
 
@@ -420,7 +420,7 @@ void SUAssPainMergePanel::Construct(const FArguments& InArgs)
 						SAssignNew(RowList, SListView<TSharedPtr<FRowItem>>)
 						.ListItemsSource(&RowItems)
 						.SelectionMode(ESelectionMode::Multi)
-						.OnGenerateRow(this, &SUAssPainMergePanel::GenerateRowRow)
+						.OnGenerateRow(this, &SUAssPainMergerPanel::GenerateRowRow)
 						.HeaderRow
 						(
 							SNew(SHeaderRow)
@@ -445,7 +445,7 @@ void SUAssPainMergePanel::Construct(const FArguments& InArgs)
 					.Padding(4.0f, 0.0f, 8.0f, 0.0f)
 					[
 						SNew(STextBlock)
-						.Text(this, &SUAssPainMergePanel::GetHintText)
+						.Text(this, &SUAssPainMergerPanel::GetHintText)
 						.AutoWrapText(true)
 						.ColorAndOpacity(FSlateColor::UseSubduedForeground())
 					]
@@ -455,8 +455,8 @@ void SUAssPainMergePanel::Construct(const FArguments& InArgs)
 					[
 						SNew(SButton)
 						.Text(LOCTEXT("MergeBrowse", "Show in Content Browser"))
-						.IsEnabled(this, &SUAssPainMergePanel::HasSelection)
-						.OnClicked(this, &SUAssPainMergePanel::OnBrowseClicked)
+						.IsEnabled(this, &SUAssPainMergerPanel::HasSelection)
+						.OnClicked(this, &SUAssPainMergerPanel::OnBrowseClicked)
 					]
 					+ SHorizontalBox::Slot()
 					.AutoWidth()
@@ -465,8 +465,8 @@ void SUAssPainMergePanel::Construct(const FArguments& InArgs)
 						SNew(SButton)
 						.Text(LOCTEXT("MergeApply", "Apply"))
 						.ToolTipText(LOCTEXT("MergeApplyTip", "Apply the ticked rows of the selected merges, in one undo step. The assets are not saved."))
-						.IsEnabled(this, &SUAssPainMergePanel::CanApply)
-						.OnClicked(this, &SUAssPainMergePanel::OnApplyClicked, false)
+						.IsEnabled(this, &SUAssPainMergerPanel::CanApply)
+						.OnClicked(this, &SUAssPainMergerPanel::OnApplyClicked, false)
 					]
 					+ SHorizontalBox::Slot()
 					.AutoWidth()
@@ -476,8 +476,8 @@ void SUAssPainMergePanel::Construct(const FArguments& InArgs)
 						.ButtonStyle(FAppStyle::Get(), "PrimaryButton")
 						.Text(LOCTEXT("MergeApplySave", "Apply and Save"))
 						.ToolTipText(LOCTEXT("MergeApplySaveTip", "Apply, then compile the changed Blueprints and save the changed assets. The rows are then worked out again from the saved files."))
-						.IsEnabled(this, &SUAssPainMergePanel::CanApply)
-						.OnClicked(this, &SUAssPainMergePanel::OnApplyClicked, true)
+						.IsEnabled(this, &SUAssPainMergerPanel::CanApply)
+						.OnClicked(this, &SUAssPainMergerPanel::OnApplyClicked, true)
 					]
 				]
 			]
@@ -487,23 +487,23 @@ void SUAssPainMergePanel::Construct(const FArguments& InArgs)
 	Refresh();
 }
 
-SUAssPainMergePanel::~SUAssPainMergePanel()
+SUAssPainMergerPanel::~SUAssPainMergerPanel()
 {
-	if (UUAssPainMergeSubsystem* Owner = Subsystem.Get())
+	if (UUAssPainMergerSubsystem* Owner = Subsystem.Get())
 	{
 		Owner->OnChanged.Remove(ChangedHandle);
 	}
 }
 
-UUAssPainMergeSubsystem* SUAssPainMergePanel::GetSubsystem() const
+UUAssPainMergerSubsystem* SUAssPainMergerPanel::GetSubsystem() const
 {
 	return Subsystem.Get();
 }
 
-void SUAssPainMergePanel::Refresh()
+void SUAssPainMergerPanel::Refresh()
 {
 	TGuardValue<bool> Guard(bRefreshing, true);
-	const UUAssPainMergeSubsystem* Owner = Subsystem.Get();
+	const UUAssPainMergerSubsystem* Owner = Subsystem.Get();
 
 	FileItems.Reset();
 	TArray<TSharedPtr<FFileItem>> ToSelect;
@@ -544,10 +544,10 @@ void SUAssPainMergePanel::Refresh()
 	RefreshRows();
 }
 
-void SUAssPainMergePanel::RefreshRows()
+void SUAssPainMergerPanel::RefreshRows()
 {
 	RowItems.Reset();
-	const UUAssPainMergeSubsystem* Owner = Subsystem.Get();
+	const UUAssPainMergerSubsystem* Owner = Subsystem.Get();
 	for (const FString& PackageName : SelectedPackages)
 	{
 		const FMergeEntry* Entry = FindMergeEntry(Owner, PackageName);
@@ -560,7 +560,7 @@ void SUAssPainMergePanel::RefreshRows()
 			const TSharedPtr<FRowItem> Item = MakeShared<FRowItem>();
 			Item->PackageName = PackageName;
 			Item->Row = Row;
-			Item->Key = UUAssPainMergeSubsystem::GetRowKey(Row);
+			Item->Key = UUAssPainMergerSubsystem::GetRowKey(Row);
 			RowItems.Add(Item);
 		}
 	}
@@ -568,17 +568,17 @@ void SUAssPainMergePanel::RefreshRows()
 	RowList->RequestListRefresh();
 }
 
-TSharedRef<ITableRow> SUAssPainMergePanel::GenerateFileRow(TSharedPtr<FFileItem> Item, const TSharedRef<STableViewBase>& Owner)
+TSharedRef<ITableRow> SUAssPainMergerPanel::GenerateFileRow(TSharedPtr<FFileItem> Item, const TSharedRef<STableViewBase>& Owner)
 {
-	return SNew(SFileRow, Owner, Item, StaticCastSharedRef<SUAssPainMergePanel>(AsShared()));
+	return SNew(SFileRow, Owner, Item, StaticCastSharedRef<SUAssPainMergerPanel>(AsShared()));
 }
 
-TSharedRef<ITableRow> SUAssPainMergePanel::GenerateRowRow(TSharedPtr<FRowItem> Item, const TSharedRef<STableViewBase>& Owner)
+TSharedRef<ITableRow> SUAssPainMergerPanel::GenerateRowRow(TSharedPtr<FRowItem> Item, const TSharedRef<STableViewBase>& Owner)
 {
-	return SNew(SMergeRowRow, Owner, Item, StaticCastSharedRef<SUAssPainMergePanel>(AsShared()));
+	return SNew(SMergeRowRow, Owner, Item, StaticCastSharedRef<SUAssPainMergerPanel>(AsShared()));
 }
 
-void SUAssPainMergePanel::OnFileSelectionChanged(TSharedPtr<FFileItem> Item, ESelectInfo::Type SelectInfo)
+void SUAssPainMergerPanel::OnFileSelectionChanged(TSharedPtr<FFileItem> Item, ESelectInfo::Type SelectInfo)
 {
 	if (bRefreshing)
 	{
@@ -596,7 +596,7 @@ void SUAssPainMergePanel::OnFileSelectionChanged(TSharedPtr<FFileItem> Item, ESe
 	RefreshRows();
 }
 
-void SUAssPainMergePanel::OnFileDoubleClicked(TSharedPtr<FFileItem> Item)
+void SUAssPainMergerPanel::OnFileDoubleClicked(TSharedPtr<FFileItem> Item)
 {
 	if (!Item || !GEditor || !FPackageName::DoesPackageExist(Item->PackageName))
 	{
@@ -608,20 +608,20 @@ void SUAssPainMergePanel::OnFileDoubleClicked(TSharedPtr<FFileItem> Item)
 	}
 }
 
-bool SUAssPainMergePanel::CanTick(const FRowItem& Item) const
+bool SUAssPainMergerPanel::CanTick(const FRowItem& Item) const
 {
-	const UUAssPainMergeSubsystem* Owner = Subsystem.Get();
+	const UUAssPainMergerSubsystem* Owner = Subsystem.Get();
 	const FMergeEntry* Entry = FindMergeEntry(Owner, Item.PackageName);
 	return Entry && Item.Row.Action != EMergeAction::NotApplicable && Owner->CanApply(*Entry) && !Owner->IsAppliedNotSaved(*Entry, Item.Key);
 }
 
-bool SUAssPainMergePanel::IsTicked(const FRowItem& Item) const
+bool SUAssPainMergerPanel::IsTicked(const FRowItem& Item) const
 {
 	const TSet<FString>* PackageUnticked = Unticked.Find(Item.PackageName);
 	return CanTick(Item) && !(PackageUnticked && PackageUnticked->Contains(Item.Key));
 }
 
-void SUAssPainMergePanel::SetTicked(const FRowItem& Item, bool bTicked)
+void SUAssPainMergerPanel::SetTicked(const FRowItem& Item, bool bTicked)
 {
 	if (bTicked)
 	{
@@ -636,22 +636,22 @@ void SUAssPainMergePanel::SetTicked(const FRowItem& Item, bool bTicked)
 	}
 }
 
-bool SUAssPainMergePanel::IsAppliedNotSaved(const FRowItem& Item) const
+bool SUAssPainMergerPanel::IsAppliedNotSaved(const FRowItem& Item) const
 {
-	const UUAssPainMergeSubsystem* Owner = Subsystem.Get();
+	const UUAssPainMergerSubsystem* Owner = Subsystem.Get();
 	const FMergeEntry* Entry = FindMergeEntry(Owner, Item.PackageName);
 	return Entry && Owner->IsAppliedNotSaved(*Entry, Item.Key);
 }
 
-const FString* SUAssPainMergePanel::FindFailure(const FRowItem& Item) const
+const FString* SUAssPainMergerPanel::FindFailure(const FRowItem& Item) const
 {
 	const FMergeEntry* Entry = FindMergeEntry(Subsystem.Get(), Item.PackageName);
 	return Entry ? Entry->Failures.Find(Item.Key) : nullptr;
 }
 
-FText SUAssPainMergePanel::GetRowTooltip(const FRowItem& Item) const
+FText SUAssPainMergerPanel::GetRowTooltip(const FRowItem& Item) const
 {
-	const UUAssPainMergeSubsystem* Owner = Subsystem.Get();
+	const UUAssPainMergerSubsystem* Owner = Subsystem.Get();
 	const FMergeEntry* Entry = FindMergeEntry(Owner, Item.PackageName);
 	if (!Entry)
 	{
@@ -672,9 +672,9 @@ FText SUAssPainMergePanel::GetRowTooltip(const FRowItem& Item) const
 	return LOCTEXT("UseTip", "Apply this row.");
 }
 
-void SUAssPainMergePanel::DeleteMergeFile(const FString& PackageName)
+void SUAssPainMergerPanel::DeleteMergeFile(const FString& PackageName)
 {
-	UUAssPainMergeSubsystem* Owner = Subsystem.Get();
+	UUAssPainMergerSubsystem* Owner = Subsystem.Get();
 	const FMergeEntry* Entry = FindMergeEntry(Owner, PackageName);
 	if (!Entry)
 	{
@@ -689,9 +689,9 @@ void SUAssPainMergePanel::DeleteMergeFile(const FString& PackageName)
 	}
 }
 
-FText SUAssPainMergePanel::GetSummaryText() const
+FText SUAssPainMergerPanel::GetSummaryText() const
 {
-	const UUAssPainMergeSubsystem* Owner = Subsystem.Get();
+	const UUAssPainMergerSubsystem* Owner = Subsystem.Get();
 	if (!Owner)
 	{
 		return LOCTEXT("MergeNoSubsystem", "Asset merges are not available.");
@@ -704,9 +704,9 @@ FText SUAssPainMergePanel::GetSummaryText() const
 		FText::AsNumber(FileItems.Num()), FText::AsNumber(Owner->GetToApplyNum()));
 }
 
-FText SUAssPainMergePanel::GetDetailText() const
+FText SUAssPainMergerPanel::GetDetailText() const
 {
-	const UUAssPainMergeSubsystem* Owner = Subsystem.Get();
+	const UUAssPainMergerSubsystem* Owner = Subsystem.Get();
 	if (SelectedPackages.Num() > 1)
 	{
 		return FText::Format(LOCTEXT("MergeDetailMany", "{0} merges selected. Apply applies the ticked rows of all of them in one undo step, parents before children."),
@@ -731,7 +731,7 @@ FText SUAssPainMergePanel::GetDetailText() const
 	}
 }
 
-FText SUAssPainMergePanel::GetHintText() const
+FText SUAssPainMergerPanel::GetHintText() const
 {
 	int32 NotApplicable = 0;
 	int32 Failed = 0;
@@ -753,19 +753,19 @@ FText SUAssPainMergePanel::GetHintText() const
 	return FText::Join(FText::FromString(TEXT("\n")), Lines);
 }
 
-bool SUAssPainMergePanel::HasSelection() const
+bool SUAssPainMergerPanel::HasSelection() const
 {
 	return Subsystem.IsValid() && SelectedPackages.Num() > 0;
 }
 
-bool SUAssPainMergePanel::CanApply() const
+bool SUAssPainMergerPanel::CanApply() const
 {
 	return RowItems.ContainsByPredicate([this](const TSharedPtr<FRowItem>& Item) { return IsTicked(*Item); });
 }
 
-FReply SUAssPainMergePanel::OnRefreshClicked()
+FReply SUAssPainMergerPanel::OnRefreshClicked()
 {
-	if (UUAssPainMergeSubsystem* Owner = Subsystem.Get())
+	if (UUAssPainMergerSubsystem* Owner = Subsystem.Get())
 	{
 		// Broadcasts OnChanged, which refreshes this panel.
 		Owner->Refresh(false);
@@ -773,14 +773,14 @@ FReply SUAssPainMergePanel::OnRefreshClicked()
 	return FReply::Handled();
 }
 
-FReply SUAssPainMergePanel::OnApplyClicked(bool bSave)
+FReply SUAssPainMergerPanel::OnApplyClicked(bool bSave)
 {
-	UUAssPainMergeSubsystem* Owner = Subsystem.Get();
+	UUAssPainMergerSubsystem* Owner = Subsystem.Get();
 	if (!Owner || !CanApply())
 	{
 		return FReply::Handled();
 	}
-	TArray<UUAssPainMergeSubsystem::FApplyRequest> Requests;
+	TArray<UUAssPainMergerSubsystem::FApplyRequest> Requests;
 	for (const FString& PackageName : SelectedPackages)
 	{
 		TArray<FString> Keys;
@@ -801,7 +801,7 @@ FReply SUAssPainMergePanel::OnApplyClicked(bool bSave)
 	return FReply::Handled();
 }
 
-FReply SUAssPainMergePanel::OnBrowseClicked()
+FReply SUAssPainMergerPanel::OnBrowseClicked()
 {
 	TArray<FAssetData> Assets;
 	for (const FString& PackageName : SelectedPackages)

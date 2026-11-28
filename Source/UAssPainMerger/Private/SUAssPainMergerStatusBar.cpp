@@ -1,7 +1,7 @@
-#include "SUAssPainMergeStatusBar.h"
+#include "SUAssPainMergerStatusBar.h"
 
 #include "Editor.h"
-#include "UAssPainMergeSubsystem.h"
+#include "UAssPainMergerSubsystem.h"
 #include "Misc/PackageName.h"
 #include "Styling/AppStyle.h"
 #include "Styling/StyleColors.h"
@@ -10,20 +10,20 @@
 #include "Widgets/Input/SButton.h"
 #include "Widgets/Text/STextBlock.h"
 
-#define LOCTEXT_NAMESPACE "UAssPainMerge"
+#define LOCTEXT_NAMESPACE "UAssPainMerger"
 
 namespace
 {
 	/** The tooltip lists this many merges, then "and N more". */
 	constexpr int32 MaxTooltipMerges = 10;
 
-	const UUAssPainMergeSubsystem* GetMergeSubsystem()
+	const UUAssPainMergerSubsystem* GetMergeSubsystem()
 	{
-		return GEditor ? GEditor->GetEditorSubsystem<UUAssPainMergeSubsystem>() : nullptr;
+		return GEditor ? GEditor->GetEditorSubsystem<UUAssPainMergerSubsystem>() : nullptr;
 	}
 }
 
-void SUAssPainMergeStatusBar::Construct(const FArguments& InArgs)
+void SUAssPainMergerStatusBar::Construct(const FArguments& InArgs)
 {
 	// Looks like the other entries of the status bar.
 	ChildSlot
@@ -31,11 +31,11 @@ void SUAssPainMergeStatusBar::Construct(const FArguments& InArgs)
 		SNew(SButton)
 		.ContentPadding(FMargin(6.0f, 0.0f))
 		.ButtonStyle(FAppStyle::Get(), "SimpleButton")
-		.Visibility(this, &SUAssPainMergeStatusBar::GetEntryVisibility)
-		.ToolTipText(this, &SUAssPainMergeStatusBar::GetTooltip)
+		.Visibility(this, &SUAssPainMergerStatusBar::GetEntryVisibility)
+		.ToolTipText(this, &SUAssPainMergerStatusBar::GetTooltip)
 		.OnClicked_Lambda([]()
 		{
-			UUAssPainMergeSubsystem::OpenMergeTab();
+			UUAssPainMergerSubsystem::OpenMergeTab();
 			return FReply::Handled();
 		})
 		[
@@ -46,7 +46,7 @@ void SUAssPainMergeStatusBar::Construct(const FArguments& InArgs)
 			[
 				SNew(SImage)
 				.Image(FAppStyle::GetBrush("SourceControl.Integrate"))
-				.ColorAndOpacity(this, &SUAssPainMergeStatusBar::GetColor)
+				.ColorAndOpacity(this, &SUAssPainMergerStatusBar::GetColor)
 			]
 			+ SHorizontalBox::Slot()
 			.AutoWidth()
@@ -55,14 +55,14 @@ void SUAssPainMergeStatusBar::Construct(const FArguments& InArgs)
 			[
 				SNew(STextBlock)
 				.TextStyle(&FAppStyle::Get().GetWidgetStyle<FTextBlockStyle>("NormalText"))
-				.Text(this, &SUAssPainMergeStatusBar::GetText)
-				.ColorAndOpacity(this, &SUAssPainMergeStatusBar::GetColor)
+				.Text(this, &SUAssPainMergerStatusBar::GetText)
+				.ColorAndOpacity(this, &SUAssPainMergerStatusBar::GetColor)
 			]
 		]
 	];
 }
 
-void SUAssPainMergeStatusBar::Register(void* Owner)
+void SUAssPainMergerStatusBar::Register(void* Owner)
 {
 	FToolMenuOwnerScoped OwnerScoped(Owner);
 	UToolMenu* Menu = UToolMenus::Get()->ExtendMenu("LevelEditor.StatusBar.ToolBar");
@@ -71,38 +71,38 @@ void SUAssPainMergeStatusBar::Register(void* Owner)
 		return;
 	}
 	FToolMenuSection& Section = Menu->FindOrAddSection("SourceControl");
-	FToolMenuEntry Entry = FToolMenuEntry::InitWidget("AssetMergeStatusBar", SNew(SUAssPainMergeStatusBar), FText::GetEmpty(), true, false);
+	FToolMenuEntry Entry = FToolMenuEntry::InitWidget("AssetMergeStatusBar", SNew(SUAssPainMergerStatusBar), FText::GetEmpty(), true, false);
 	Section.AddEntry(Entry);
 }
 
-EVisibility SUAssPainMergeStatusBar::GetEntryVisibility() const
+EVisibility SUAssPainMergerStatusBar::GetEntryVisibility() const
 {
-	const UUAssPainMergeSubsystem* Subsystem = GetMergeSubsystem();
+	const UUAssPainMergerSubsystem* Subsystem = GetMergeSubsystem();
 	return Subsystem && Subsystem->GetEntries().Num() > 0 ? EVisibility::Visible : EVisibility::Collapsed;
 }
 
-FText SUAssPainMergeStatusBar::GetText() const
+FText SUAssPainMergerStatusBar::GetText() const
 {
-	const UUAssPainMergeSubsystem* Subsystem = GetMergeSubsystem();
+	const UUAssPainMergerSubsystem* Subsystem = GetMergeSubsystem();
 	const int32 Num = Subsystem ? Subsystem->GetToApplyNum() : 0;
 	return Num == 0
 		? LOCTEXT("MergeStatusDone", "Merges Done")
 		: FText::Format(LOCTEXT("MergeStatusToApply", "{0} Merge(s) to Apply"), FText::AsNumber(Num));
 }
 
-FText SUAssPainMergeStatusBar::GetTooltip() const
+FText SUAssPainMergerStatusBar::GetTooltip() const
 {
-	const UUAssPainMergeSubsystem* Subsystem = GetMergeSubsystem();
+	const UUAssPainMergerSubsystem* Subsystem = GetMergeSubsystem();
 	if (!Subsystem)
 	{
 		return FText::GetEmpty();
 	}
-	const TArray<UUAssPainMergeSubsystem::FEntry>& Entries = Subsystem->GetEntries();
+	const TArray<UUAssPainMergerSubsystem::FEntry>& Entries = Subsystem->GetEntries();
 	FString List;
 	for (int32 Index = 0; Index < FMath::Min(Entries.Num(), MaxTooltipMerges); ++Index)
 	{
 		List += FString::Printf(TEXT("\n  %s: %s"), *FPackageName::GetShortName(Entries[Index].File.Location.PackageName),
-			UAssPainMerge::LexToString(Subsystem->GetStatus(Entries[Index])));
+			UAssPainMerger::LexToString(Subsystem->GetStatus(Entries[Index])));
 	}
 	if (Entries.Num() > MaxTooltipMerges)
 	{
@@ -112,9 +112,9 @@ FText SUAssPainMergeStatusBar::GetTooltip() const
 		FText::FromString(List));
 }
 
-FSlateColor SUAssPainMergeStatusBar::GetColor() const
+FSlateColor SUAssPainMergerStatusBar::GetColor() const
 {
-	const UUAssPainMergeSubsystem* Subsystem = GetMergeSubsystem();
+	const UUAssPainMergerSubsystem* Subsystem = GetMergeSubsystem();
 	return Subsystem && Subsystem->GetToApplyNum() > 0 ? FStyleColors::Warning : FSlateColor::UseForeground();
 }
 

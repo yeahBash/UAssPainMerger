@@ -1,4 +1,4 @@
-# UAssPainMerge manual tests
+# UAssPainMerger manual tests
 
 A checklist for checking the plugin by hand: the merge tool, the editor and the hook. The automated tests cover reading merge text,
 the rows, the statuses and applying rows, but not the subsystem, the Asset Merges tab, the status bar entry, the reader or the
@@ -23,7 +23,7 @@ Close the editor, or run them from a second shell while it is open (it is slower
 
 ```powershell
 & "<Engine>\Engine\Binaries\Win64\UnrealEditor-Cmd.exe" "$PWD\<Project>.uproject" `
-  -ExecCmds="Automation RunTests UAssPainMerge;Quit" -unattended -nullrhi -nosplash
+  -ExecCmds="Automation RunTests UAssPainMerger;Quit" -unattended -nullrhi -nosplash
 ```
 
 Expected: 8 tests, each logging `Result={Success}`, and no `Result={Fail}`. The full log is in `Saved/Logs/<Project>.log`.
@@ -34,10 +34,10 @@ Expected: 8 tests, each logging `Result={Success}`, and no `Result={Fail}`. The 
 
 | What | Where |
 |---|---|
-| Merge files | `<Project>/Saved/UAssPainMerge/Merge/<package path>/merged.txt` |
-| Log | Output Log, filtered by the category `LogUAssPainMerge` |
+| Merge files | `<Project>/Saved/UAssPainMerger/Merge/<package path>/merged.txt` |
+| Log | Output Log, filtered by the category `LogUAssPainMerger` |
 | Tab | **Window > Asset Merges**, or the merge entry in the status bar |
-| Rerun the check | **Refresh** in the tab, or the console command `UAssPainMerge.Merges` |
+| Rerun the check | **Refresh** in the tab, or the console command `UAssPainMerger.Merges` |
 | Reader | `git config uassreader.path` |
 | Textconv | `git config diff.unreal.textconv` |
 
@@ -67,7 +67,7 @@ appears.
 
 2. Resolve the conflict and save. Close TortoiseGitMerge.
 
-Expected: `Saved/UAssPainMerge/Merge/<package path>/merged.txt` holds the merged text. The temporary folder
+Expected: `Saved/UAssPainMerger/Merge/<package path>/merged.txt` holds the merged text. The temporary folder
 (`%TEMP%\uasset-merge-*`) is gone. The `.uasset` in the working tree is unchanged (ours).
 
 ### 2.2 Close without saving
@@ -103,7 +103,7 @@ Expected: the deleted side is an empty text; the merge opens.
 
 1. Make a conflict on an asset in a plugin's `Content` folder and Edit conflicts.
 
-Expected: the merge folder is `Saved/UAssPainMerge/Merge/<Plugin>/...` and the `# Asset:` line starts with `/<Plugin>/`.
+Expected: the merge folder is `Saved/UAssPainMerger/Merge/<Plugin>/...` and the `# Asset:` line starts with `/<Plugin>/`.
 
 ## 3. Finding merges in the editor
 
@@ -213,11 +213,11 @@ Expected: a toast says it can't be deleted; the merge stays.
 
 ## 7. Console commands
 
-1. `UAssPainMerge.Merges`.
+1. `UAssPainMerger.Merges`.
 
 Expected: the log lists each merge with its status and rows.
 
-2. `UAssPainMerge.ApplyMerge <package>`, then `UAssPainMerge.ApplyMerge <package> save` on another Ready merge.
+2. `UAssPainMerger.ApplyMerge <package>`, then `UAssPainMerger.ApplyMerge <package> save` on another Ready merge.
 
 Expected: as Apply and Apply and Save; the log ends with "Applied N of M row(s) to <package>". A merge that isn't Ready is skipped
 with a warning.

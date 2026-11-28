@@ -1,6 +1,6 @@
-#include "UAssPainMerge.h"
+#include "UAssPainMerger.h"
 
-#include "UAssPainMergeModule.h"
+#include "UAssPainMergerModule.h"
 #include "Blueprint/WidgetTree.h"
 #include "Engine/Blueprint.h"
 #include "Engine/BlueprintGeneratedClass.h"
@@ -18,7 +18,7 @@
 #include "UObject/UnrealType.h"
 #include "UObject/UObjectGlobals.h"
 
-namespace UAssPainMerge
+namespace UAssPainMerger
 {
 	namespace
 	{
@@ -346,7 +346,7 @@ namespace UAssPainMerge
 
 	FString GetMergeDir()
 	{
-		return FPaths::ConvertRelativePathToFull(FPaths::ProjectSavedDir() / TEXT("UAssPainMerge") / TEXT("Merge"));
+		return FPaths::ConvertRelativePathToFull(FPaths::ProjectSavedDir() / TEXT("UAssPainMerger") / TEXT("Merge"));
 	}
 
 	TArray<FMergeFileLocation> FindMergeFiles(const FString& MergeDir)
@@ -400,7 +400,7 @@ namespace UAssPainMerge
 
 	bool RunReader(const FString& Reader, const FString& AssetFile, FString& OutText, FString& OutError)
 	{
-		const FString Dir = FPaths::ConvertRelativePathToFull(FPaths::ProjectSavedDir() / TEXT("UAssPainMerge"));
+		const FString Dir = FPaths::ConvertRelativePathToFull(FPaths::ProjectSavedDir() / TEXT("UAssPainMerger"));
 		IFileManager::Get().MakeDirectory(*Dir, true);
 		FString OutFile = Dir / FString::Printf(TEXT("Reader-%s.txt"), *FGuid::NewGuid().ToString(EGuidFormats::Digits));
 		FString InFile = FPaths::ConvertRelativePathToFull(AssetFile);

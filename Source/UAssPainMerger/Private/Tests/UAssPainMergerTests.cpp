@@ -1,4 +1,4 @@
-#include "../UAssPainMerge.h"
+#include "../UAssPainMerger.h"
 
 #if WITH_DEV_AUTOMATION_TESTS
 
@@ -27,9 +27,9 @@
 #include "UObject/Package.h"
 #include "WidgetBlueprint.h"
 
-namespace UAssPainMergeTests
+namespace UAssPainMergerTests
 {
-	using namespace UAssPainMerge;
+	using namespace UAssPainMerger;
 
 	constexpr EAutomationTestFlags TestFlags = EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter;
 
@@ -67,7 +67,7 @@ namespace UAssPainMergeTests
 
 	UPackage* NewTestPackage(const FString& Name)
 	{
-		UPackage* Package = CreatePackage(*(TEXT("/Temp/UAssPainMergeTests/") + Name));
+		UPackage* Package = CreatePackage(*(TEXT("/Temp/UAssPainMergerTests/") + Name));
 		Package->SetPackageFlags(PKG_InMemoryOnly);
 		return Package;
 	}
@@ -166,7 +166,7 @@ namespace UAssPainMergeTests
 	FMergeRow MakeRow(const UObject* Object, const TCHAR* Path, EMergeAction Action, const TCHAR* Merged = nullptr)
 	{
 		FMergeRow Row;
-		Row.Object = Object ? Object->GetPathName() : FString(TEXT("/Temp/UAssPainMergeTests/Nothing.Nothing"));
+		Row.Object = Object ? Object->GetPathName() : FString(TEXT("/Temp/UAssPainMergerTests/Nothing.Nothing"));
 		Row.Path = Path;
 		Row.Action = Action;
 		if (Merged)
@@ -230,11 +230,11 @@ namespace UAssPainMergeTests
 }
 
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FUAssPainMergeParseTest, "UAssPainMerge.Parse", UAssPainMergeTests::TestFlags)
-bool FUAssPainMergeParseTest::RunTest(const FString& Parameters)
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FUAssPainMergerParseTest, "UAssPainMerger.Parse", UAssPainMergerTests::TestFlags)
+bool FUAssPainMergerParseTest::RunTest(const FString& Parameters)
 {
-	using namespace UAssPainMerge;
-	using namespace UAssPainMergeTests;
+	using namespace UAssPainMerger;
+	using namespace UAssPainMergerTests;
 	FMergeText Text;
 	TestTrue(TEXT("Parses"), ParseMergeText(CurrentText(), Text));
 	TestEqual(TEXT("Format"), Text.Format, FString(TEXT("UAssReader merge text 3")));
@@ -295,11 +295,11 @@ bool FUAssPainMergeParseTest::RunTest(const FString& Parameters)
 	return true;
 }
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FUAssPainMergeDiffTest, "UAssPainMerge.Diff", UAssPainMergeTests::TestFlags)
-bool FUAssPainMergeDiffTest::RunTest(const FString& Parameters)
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FUAssPainMergerDiffTest, "UAssPainMerger.Diff", UAssPainMergerTests::TestFlags)
+bool FUAssPainMergerDiffTest::RunTest(const FString& Parameters)
 {
-	using namespace UAssPainMerge;
-	using namespace UAssPainMergeTests;
+	using namespace UAssPainMerger;
+	using namespace UAssPainMergerTests;
 	FMergeText Current;
 	FMergeText Merged;
 	TestTrue(TEXT("Current parses"), ParseMergeText(CurrentText(), Current));
@@ -386,12 +386,12 @@ bool FUAssPainMergeDiffTest::RunTest(const FString& Parameters)
 	return true;
 }
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FUAssPainMergeFilesTest, "UAssPainMerge.Files", UAssPainMergeTests::TestFlags)
-bool FUAssPainMergeFilesTest::RunTest(const FString& Parameters)
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FUAssPainMergerFilesTest, "UAssPainMerger.Files", UAssPainMergerTests::TestFlags)
+bool FUAssPainMergerFilesTest::RunTest(const FString& Parameters)
 {
-	using namespace UAssPainMerge;
-	using namespace UAssPainMergeTests;
-	const FString Dir = FPaths::ConvertRelativePathToFull(FPaths::Combine(FPaths::AutomationTransientDir(), TEXT("UAssPainMerge"), FGuid::NewGuid().ToString(), TEXT("Merge")));
+	using namespace UAssPainMerger;
+	using namespace UAssPainMergerTests;
+	const FString Dir = FPaths::ConvertRelativePathToFull(FPaths::Combine(FPaths::AutomationTransientDir(), TEXT("UAssPainMerger"), FGuid::NewGuid().ToString(), TEXT("Merge")));
 	FFileHelper::SaveStringToFile(TEXT("x"), *(Dir / TEXT("Game/Features/UI/WBP_HUD/merged.txt")));
 	FFileHelper::SaveStringToFile(TEXT("x"), *(Dir / TEXT("MyPlugin/Sub/DA_Thing/merged.txt")));
 	FFileHelper::SaveStringToFile(TEXT("x"), *(Dir / TEXT("Game/Other/notes.txt")));
@@ -411,12 +411,12 @@ bool FUAssPainMergeFilesTest::RunTest(const FString& Parameters)
 	return true;
 }
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FUAssPainMergeCheckTest, "UAssPainMerge.Check", UAssPainMergeTests::TestFlags)
-bool FUAssPainMergeCheckTest::RunTest(const FString& Parameters)
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FUAssPainMergerCheckTest, "UAssPainMerger.Check", UAssPainMergerTests::TestFlags)
+bool FUAssPainMergerCheckTest::RunTest(const FString& Parameters)
 {
-	using namespace UAssPainMerge;
-	using namespace UAssPainMergeTests;
-	const FString Dir = FPaths::ConvertRelativePathToFull(FPaths::Combine(FPaths::AutomationTransientDir(), TEXT("UAssPainMerge"), FGuid::NewGuid().ToString()));
+	using namespace UAssPainMerger;
+	using namespace UAssPainMergerTests;
+	const FString Dir = FPaths::ConvertRelativePathToFull(FPaths::Combine(FPaths::AutomationTransientDir(), TEXT("UAssPainMerger"), FGuid::NewGuid().ToString()));
 	FMergeFileLocation Location;
 	Location.PackageName = TEXT("/Game/Test/DA");
 	Location.MergedFile = Dir / TEXT("merged.txt");
@@ -477,11 +477,11 @@ bool FUAssPainMergeCheckTest::RunTest(const FString& Parameters)
 	return true;
 }
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FUAssPainMergeApplyTest, "UAssPainMerge.Apply", UAssPainMergeTests::TestFlags)
-bool FUAssPainMergeApplyTest::RunTest(const FString& Parameters)
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FUAssPainMergerApplyTest, "UAssPainMerger.Apply", UAssPainMergerTests::TestFlags)
+bool FUAssPainMergerApplyTest::RunTest(const FString& Parameters)
 {
-	using namespace UAssPainMerge;
-	using namespace UAssPainMergeTests;
+	using namespace UAssPainMerger;
+	using namespace UAssPainMergerTests;
 
 	// A parent Blueprint (Actor) with Speed (double), Pad (FMargin, saved member by member) and a point light "Light".
 	const FString Suffix = FGuid::NewGuid().ToString(EGuidFormats::Digits);
@@ -597,11 +597,11 @@ bool FUAssPainMergeApplyTest::RunTest(const FString& Parameters)
 	return true;
 }
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FUAssPainMergeApplyContainersTest, "UAssPainMerge.ApplyContainers", UAssPainMergeTests::TestFlags)
-bool FUAssPainMergeApplyContainersTest::RunTest(const FString& Parameters)
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FUAssPainMergerApplyContainersTest, "UAssPainMerger.ApplyContainers", UAssPainMergerTests::TestFlags)
+bool FUAssPainMergerApplyContainersTest::RunTest(const FString& Parameters)
 {
-	using namespace UAssPainMerge;
-	using namespace UAssPainMergeTests;
+	using namespace UAssPainMerger;
+	using namespace UAssPainMergerTests;
 
 	// A parent Blueprint with an array of doubles, an array of margins, a map of name to margin, a set of names and an
 	// instanced struct.
@@ -756,11 +756,11 @@ bool FUAssPainMergeApplyContainersTest::RunTest(const FString& Parameters)
 	return true;
 }
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FUAssPainMergeApplyDataAssetTest, "UAssPainMerge.ApplyDataAsset", UAssPainMergeTests::TestFlags)
-bool FUAssPainMergeApplyDataAssetTest::RunTest(const FString& Parameters)
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FUAssPainMergerApplyDataAssetTest, "UAssPainMerger.ApplyDataAsset", UAssPainMergerTests::TestFlags)
+bool FUAssPainMergerApplyDataAssetTest::RunTest(const FString& Parameters)
 {
-	using namespace UAssPainMerge;
-	using namespace UAssPainMergeTests;
+	using namespace UAssPainMerger;
+	using namespace UAssPainMergerTests;
 
 	// A data asset class (Blueprint) with an instance-editable Power and a class-only Hidden, and one data asset of it.
 	const FString Suffix = FGuid::NewGuid().ToString(EGuidFormats::Digits);
@@ -794,11 +794,11 @@ bool FUAssPainMergeApplyDataAssetTest::RunTest(const FString& Parameters)
 	return true;
 }
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FUAssPainMergeApplyWidgetTest, "UAssPainMerge.ApplyWidget", UAssPainMergeTests::TestFlags)
-bool FUAssPainMergeApplyWidgetTest::RunTest(const FString& Parameters)
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FUAssPainMergerApplyWidgetTest, "UAssPainMerger.ApplyWidget", UAssPainMergerTests::TestFlags)
+bool FUAssPainMergerApplyWidgetTest::RunTest(const FString& Parameters)
 {
-	using namespace UAssPainMerge;
-	using namespace UAssPainMergeTests;
+	using namespace UAssPainMerger;
+	using namespace UAssPainMergerTests;
 
 	// A Widget Blueprint with a canvas "Root" holding a text block "Title", built the way the Designer builds it.
 	const FString Name = TEXT("WBP_Merge_") + FGuid::NewGuid().ToString(EGuidFormats::Digits);

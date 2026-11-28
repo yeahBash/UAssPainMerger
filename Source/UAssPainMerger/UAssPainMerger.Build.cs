@@ -2,9 +2,9 @@ using UnrealBuildTool;
 
 // Editor-only module: applies merges of .uasset files made as merge text (UAssReader) in the editor.
 // See README.md in the plugin folder.
-public class UAssPainMerge : ModuleRules
+public class UAssPainMerger : ModuleRules
 {
-	public UAssPainMerge(ReadOnlyTargetRules Target) : base(Target)
+	public UAssPainMerger(ReadOnlyTargetRules Target) : base(Target)
 	{
 		PCHUsage = PCHUsageMode.UseExplicitOrSharedPCHs;
 
