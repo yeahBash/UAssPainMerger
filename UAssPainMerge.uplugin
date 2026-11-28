@@ -1,0 +1,23 @@
+{
+	"FileVersion": 3,
+	"Version": 1,
+	"VersionName": "0.1",
+	"FriendlyName": "UAssPainMerge",
+	"Description": "Merges of .uasset files through merge text: merge the text of both sides in TortoiseGitMerge, then apply the result to the asset in the editor, row by row.",
+	"Category": "Editor",
+	"CreatedBy": "yeahBash",
+	"CreatedByURL": "https://github.com/yeahBash",
+	"DocsURL": "https://github.com/yeahBash/UAssPainMerge",
+	"MarketplaceURL": "",
+	"CanContainContent": false,
+	"IsBetaVersion": false,
+	"IsExperimentalVersion": false,
+	"Installed": false,
+	"Modules": [
+		{
+			"Name": "UAssPainMerge",
+			"Type": "Editor",
+			"LoadingPhase": "Default"
+		}
+	]
+}
